@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PuzzleMate - 更新</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0f0f23;color:#fff;font-family:-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:20px;text-align:center;padding:24px}
+h1{font-size:24px}
+p{color:#888;font-size:14px}
+.spinner{width:44px;height:44px;border:3px solid rgba(255,255,255,0.1);border-top-color:#FF6B6B;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<h1>🧩 PuzzleMate</h1>
+<div class="spinner"></div>
+<p id="msg">正在更新...</p>
+<script>
+(async () => {
+  try {
+    // Unregister ALL service workers for this origin
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    for (const reg of registrations) {
+      await reg.unregister();
+    }
+    document.getElementById('msg').textContent = '更新完成！即将跳转...';
+    setTimeout(() => { window.location.href = '/'; }, 800);
+  } catch(e) {
+    document.getElementById('msg').textContent = '点击下方按钮继续';
+    const btn = document.createElement('button');
+    btn.textContent = '进入游戏';
+    btn.style.cssText = 'padding:14px 40px;border-radius:14px;border:none;background:#FF6B6B;color:#fff;font-size:16px;cursor:pointer';
+    btn.onclick = () => { window.location.href = '/'; };
+    document.body.appendChild(btn);
+  }
+})();
+</script>
+</body>
+</html>

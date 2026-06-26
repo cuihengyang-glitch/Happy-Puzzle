@@ -1,0 +1,2884 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>开心拼</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FF7EB3">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="开心拼">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --bg:linear-gradient(180deg,#1a1a2e,#16213e);
+  --surface:rgba(255,255,255,0.06);
+  --primary:#FF7EB3;
+  --secondary:#7BE495;
+  --accent:#FFD93D;
+  --text:#ffffffdd;
+  --text2:#ffffff88;
+  --divider:rgba(255,255,255,0.1);
+  --card:rgba(255,255,255,0.05);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  background:#0f0f23;color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  display:flex;justify-content:center;align-items:center;
+  min-height:100vh;overflow:hidden;
+}
+#app{
+  width:420px;height:100vh;max-height:900px;
+  background:linear-gradient(180deg,#1a1a2e,#0f0f23);position:relative;
+  display:flex;flex-direction:column;
+  border-radius:24px;overflow:hidden;
+  box-shadow:0 0 80px rgba(255,126,179,0.15),0 0 200px rgba(255,126,179,0.05);
+  border:2px solid rgba(255,126,179,0.15);
+}
+@media(max-width:440px){#app{width:100%;border-radius:0;border:none;}}
+.screen{display:none;flex-direction:column;flex:1;min-height:0;}
+.screen.active{display:flex;}
+.topbar{
+  min-height:48px;display:flex;align-items:center;padding:8px 12px;
+  gap:8px;flex-shrink:0;flex-wrap:wrap;
+  background:linear-gradient(180deg,rgba(26,26,46,0.95),rgba(26,26,46,0.8));
+  backdrop-filter:blur(10px);
+}
+.topbar .logo{font-size:18px;font-weight:700;margin-right:auto}
+.topbar button{
+  width:36px;height:36px;border-radius:50%;border:none;
+  background:var(--card);color:var(--text);font-size:18px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .15s;flex-shrink:0;
+}
+.topbar button:hover{background:rgba(255,255,255,0.12);transform:scale(1.08);}
+.topbar .login-pill{
+  width:auto;height:34px;border-radius:17px;padding:0 16px;
+  font-size:13px;font-weight:600;white-space:nowrap;
+  background:linear-gradient(135deg,var(--primary),#FF6B9D);color:#fff;
+}
+.topbar .login-pill:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(255,126,179,0.3)}
+.topbar .user-pill{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);white-space:nowrap}
+.topbar .user-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+.topbar .user-pill .logout-link{color:var(--text2);font-size:11px;cursor:pointer;background:none;border:none;padding:0;margin-left:4px}
+.topbar .user-pill .logout-link:hover{color:var(--primary)}
+.timer{
+  font-family:'SF Mono',Consolas,monospace;font-size:20px;
+  font-weight:700;margin:0 auto;color:var(--accent);
+  text-shadow:0 0 12px rgba(255,217,61,0.3);
+}
+.badge{
+  background:var(--card);color:var(--text2);font-size:13px;
+  font-weight:600;padding:5px 14px;border-radius:20px;
+  border:1px solid var(--divider);
+}
+.home-content{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;}
+.pick-cards{display:flex;gap:12px;}
+.pick-card{
+  flex:1;height:110px;background:var(--card);border-radius:20px;
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:8px;cursor:pointer;
+  border:2px dashed var(--divider);transition:all .2s;
+  backdrop-filter:blur(6px);
+}
+.pick-card:hover{background:rgba(255,255,255,0.1);border-color:var(--primary);transform:translateY(-2px);}
+.pick-card .icon{font-size:40px;}
+.pick-card .label{font-weight:700;font-size:14px;color:var(--text);}
+.pick-card input{display:none;}
+.preview-box{
+  height:160px;background:var(--card);border-radius:20px;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;border:2px dashed var(--divider);position:relative;
+}
+.preview-box img{width:100%;height:100%;object-fit:cover;}
+.preview-box .placeholder{color:var(--text2);text-align:center;}
+.preview-box .remove-btn{
+  position:absolute;top:8px;right:8px;
+  width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,0.6);
+  border:none;color:#fff;font-size:16px;cursor:pointer;display:none;
+}
+.preview-box.has-image .remove-btn{display:flex;align-items:center;justify-content:center;}
+.preview-box.has-image{border:2px solid var(--primary);}
+.challenge-card{
+  display:none;background:linear-gradient(135deg,rgba(255,126,179,0.15),rgba(123,228,149,0.1));
+  border:2px solid var(--primary);border-radius:20px;
+  padding:20px;text-align:center;margin-bottom:8px;
+  box-shadow:0 0 30px rgba(255,126,179,0.1);
+}
+.challenge-card.show{display:block;}
+.challenge-card h3{font-size:22px;margin-bottom:4px;}
+.challenge-card .challenger{color:var(--accent);font-weight:700;}
+.challenge-card .stats{display:flex;justify-content:center;gap:24px;margin:12px 0;}
+.challenge-card .stat{text-align:center;}
+.challenge-card .stat .val{font-size:28px;font-weight:800;color:var(--primary);}
+.challenge-card .stat .lbl{font-size:12px;color:var(--text2);}
+.challenge-card .taunt{color:var(--text2);font-size:14px;margin-bottom:14px;}
+.challenge-card .accept-btn{
+  padding:14px 40px;border-radius:20px;border:none;
+  background:linear-gradient(135deg,var(--primary),#FF6B9D);color:#fff;font-size:16px;
+  font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(255,126,179,0.4);
+  transition:all .2s;
+}
+.challenge-card .accept-btn:hover{transform:scale(1.04);}
+.diff-label{font-size:14px;font-weight:600;color:var(--text2);}
+.diff-row{display:flex;gap:8px;}
+.diff-btn{
+  flex:1;padding:14px 8px;border-radius:20px;border:2px solid var(--divider);
+  background:var(--card);color:var(--text2);cursor:pointer;
+  font-size:14px;font-weight:600;text-align:center;transition:all .2s;
+}
+.diff-btn.sel{background:linear-gradient(135deg,var(--primary),#FF6B9D);color:#fff;border-color:transparent;box-shadow:0 4px 16px rgba(255,126,179,0.3);}
+.diff-btn small{display:block;font-weight:400;font-size:11px;opacity:.7;}
+.btn-row-2{display:flex;gap:10px}
+.start-btn{
+  flex:1;height:58px;border-radius:22px;border:none;
+  background:linear-gradient(135deg,#FF6B6B,#FF8E53);color:#fff;font-size:20px;
+  font-weight:700;cursor:pointer;box-shadow:0 6px 28px rgba(255,107,107,0.35);
+  transition:all .2s;letter-spacing:1.5px;
+}
+.start-btn:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 10px 35px rgba(255,107,107,0.5);}
+.start-btn:disabled{opacity:.3;cursor:default;}
+.share-puzzle-btn{
+  flex:1;height:58px;border-radius:22px;border:none;
+  background:linear-gradient(135deg,#7C5CFC,#A78BFA);color:#fff;font-size:20px;
+  font-weight:700;cursor:pointer;box-shadow:0 6px 28px rgba(124,92,252,0.35);
+  transition:all .2s;letter-spacing:1.5px;
+}
+.share-puzzle-btn:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 10px 35px rgba(124,92,252,0.5);}
+.share-puzzle-btn:disabled{opacity:.3;cursor:default;}
+.recrop-btn{
+  margin-top:8px;height:38px;border-radius:20px;border:1px solid var(--divider);
+  background:var(--card);color:var(--text2);font-size:13px;cursor:pointer;
+  transition:all .15s;
+}
+.recrop-btn:hover{background:rgba(255,255,255,0.1);}
+.game-area{flex:1;display:flex;flex-direction:column;min-height:0;}
+.board-wrap{height:48vh;flex-shrink:0;padding:8px;display:flex;align-items:center;justify-content:center;}
+.board-wrap canvas{border-radius:16px;box-shadow:0 4px 30px rgba(0,0,0,0.4);}
+.shelf-wrap{
+  flex:1;min-height:0;overflow-y:auto;
+  background:rgba(255,255,255,0.03);backdrop-filter:blur(8px);
+  border-top:1px solid var(--divider);padding:12px 10px 36px;
+}
+.shelf-wrap canvas{display:block;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+.shelf-label{font-size:11px;color:var(--text2);letter-spacing:1.5px;margin-bottom:6px;}
+.overlay{
+  display:none;position:absolute;inset:0;background:rgba(0,0,0,0.7);
+  z-index:10;align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.overlay.show{display:flex;}
+.dialog{
+  background:linear-gradient(160deg,#1e1e3a,#16213e);border-radius:24px;padding:32px 24px;
+  text-align:center;max-width:340px;width:90%;
+  box-shadow:0 20px 60px rgba(0,0,0,0.5),0 0 40px rgba(255,126,179,0.1);
+  border:1px solid rgba(255,255,255,0.08);
+}
+.dialog h2{font-size:30px;margin-bottom:12px;}
+.dialog p{color:var(--text2);margin-bottom:8px;line-height:1.6;}
+.dialog button{
+  margin:8px 6px;padding:12px 26px;border-radius:20px;
+  border:none;font-size:15px;font-weight:600;cursor:pointer;
+  transition:all .15s;
+}
+.dialog button:hover{transform:scale(1.04);}
+.dialog .btn-primary{background:linear-gradient(135deg,var(--primary),#FF6B9D);color:#fff;box-shadow:0 4px 16px rgba(255,126,179,0.3);}
+.dialog .btn-secondary{background:rgba(255,255,255,0.08);color:var(--text);}
+.share-link-box{
+  margin:10px 0;padding:12px;background:var(--card);border-radius:14px;
+  text-align:left;
+}
+.share-link-box .label{font-size:12px;color:var(--text2);margin-bottom:6px;}
+.share-link-box input{
+  width:100%;padding:8px 10px;border:1px solid var(--divider);
+  border-radius:10px;background:rgba(0,0,0,0.3);color:var(--text);
+  font-size:11px;font-family:monospace;text-align:center;
+}
+.share-link-box .btns{display:flex;gap:6px;margin-top:6px;}
+.share-link-box .btns button{flex:1;padding:8px;border-radius:10px;border:none;font-size:13px;font-weight:600;cursor:pointer;}
+.share-link-box .btn-copy{background:var(--secondary);color:#000;}
+.share-link-box .btn-share2{background:linear-gradient(135deg,var(--primary),#FF6B9D);color:#fff;}
+.crop-overlay{display:none;position:fixed;inset:0;background:#000;z-index:8;flex-direction:column;}
+.crop-overlay.show{display:flex;}
+.crop-toolbar{
+  height:48px;display:flex;align-items:center;padding:0 12px;
+  gap:8px;flex-shrink:0;background:#0f0f23;
+  padding-top:env(safe-area-inset-top);
+}
+.crop-toolbar span{font-weight:600;font-size:14px;margin-right:auto;}
+.crop-canvas-wrap{flex:1;position:relative;overflow:hidden;}
+#cropCanvas{position:absolute;cursor:grab;}
+#cropCanvas:active{cursor:grabbing;}
+.crop-frame{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;}
+.crop-frame-box{border:2px dashed rgba(255,126,179,0.6);box-shadow:0 0 0 9999px rgba(0,0,0,0.55);}
+.crop-bottom{
+  min-height:56px;display:flex;align-items:center;justify-content:center;
+  gap:12px;padding:8px 12px;flex-shrink:0;background:#0f0f23;
+  padding-bottom:max(8px, env(safe-area-inset-bottom));
+}
+.crop-bottom button{padding:10px 28px;border-radius:20px;border:none;font-size:16px;font-weight:600;cursor:pointer;}
+.crop-bottom .btn-primary{background:linear-gradient(135deg,var(--primary),#FF6B9D);color:#fff;}
+.crop-bottom .btn-secondary{background:rgba(255,255,255,0.08);color:var(--text);}
+.loading{
+  display:none;position:absolute;inset:0;background:rgba(15,15,35,0.95);
+  z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  backdrop-filter:blur(4px);
+}
+.loading.show{display:flex;}
+.spinner{width:44px;height:44px;border:3px solid var(--divider);border-top-color:var(--primary);border-radius:50%;animation:spin 1s linear infinite;box-shadow:0 0 20px rgba(255,126,179,0.3);}
+@keyframes spin{to{transform:rotate(360deg);}}
+.toast{
+  position:absolute;bottom:80px;left:50%;transform:translateX(-50%);
+  background:linear-gradient(135deg,rgba(30,30,58,0.95),rgba(22,33,62,0.95));
+  color:#fff;padding:10px 24px;border-radius:20px;
+  font-size:14px;z-index:20;opacity:0;transition:opacity .3s;pointer-events:none;
+  border:1px solid var(--divider);box-shadow:0 4px 20px rgba(0,0,0,0.4);
+}
+.toast.show{opacity:1;}
+/* ── v2: Auth Overlay ── */
+.auth-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.95);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.auth-overlay.show{display:flex}
+.auth-card{background:linear-gradient(160deg,#1a1a35,#12122a);border-radius:28px;padding:40px 28px 36px;width:100%;max-width:400px;border:1px solid var(--divider);box-shadow:0 24px 80px rgba(0,0,0,0.5);text-align:center}
+.auth-card .ver{font-size:10px;color:var(--text2);margin-bottom:20px;opacity:0.5}
+.auth-tabs{display:flex;gap:0;margin-bottom:28px;background:var(--card);border-radius:14px;padding:4px}
+.auth-tab{flex:1;padding:14px 0;border:none;background:none;color:var(--text2);font-size:16px;font-weight:600;cursor:pointer;border-radius:12px;transition:all .25s}
+.auth-tab.sel{color:#fff;background:linear-gradient(135deg,var(--primary),#FF6B9D);box-shadow:0 4px 16px rgba(255,126,179,0.3)}
+.auth-panel{display:none;flex-direction:column;align-items:center;gap:20px}
+.auth-panel.active{display:flex}
+.auth-card .icon{font-size:52px;margin-bottom:4px}
+.auth-card .title{font-size:22px;font-weight:700;margin-bottom:4px}
+.auth-card .desc{font-size:13px;color:var(--text2);margin-bottom:12px}
+.auth-overlay input{padding:16px 20px;border-radius:14px;border:2px solid var(--divider);background:var(--card);color:var(--text);font-size:17px;width:100%;text-align:center;outline:none;transition:border-color .2s}
+.auth-overlay input:focus{border-color:var(--primary);border-width:2px}
+.auth-overlay .pw-row{display:flex;gap:12px;width:100%}
+.auth-overlay .pw-row input{flex:1}
+.auth-overlay .hint{font-size:13px;color:var(--text2);text-align:center;margin-top:2px}
+.auth-overlay .link{font-size:14px;color:var(--primary);cursor:pointer;background:none;border:none;margin-top:6px}
+.auth-overlay .btn-primary{width:100%;padding:16px;border-radius:14px;border:none;background:linear-gradient(135deg,var(--primary),#FF6B9D);color:#fff;font-size:17px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 20px rgba(255,126,179,0.25)}
+.auth-overlay .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(255,126,179,0.4)}
+.auth-overlay .btn-secondary{width:100%;padding:14px;border-radius:14px;border:1px solid var(--divider);background:transparent;color:var(--text2);font-size:15px;cursor:pointer;transition:all .2s}
+.auth-overlay .btn-secondary:hover{background:rgba(255,255,255,0.06);color:var(--text)}
+/* ── v3: Challenge Inbox ── */
+.challenge-inbox{margin-bottom:8px}
+.challenge-inbox-card{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,rgba(255,126,179,0.1),rgba(123,228,149,0.05));border:1px solid var(--primary);border-radius:16px;cursor:pointer;margin-bottom:6px;font-size:14px}
+.challenge-inbox-card:hover{background:rgba(255,126,179,0.15)}
+/* ── v3: Diff Picker ── */
+.diff-picker-overlay{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,0.92);display:flex;align-items:center;justify-content:center;padding:24px}
+.diff-picker-card{background:linear-gradient(160deg,#1e1e3a,#16213e);border-radius:24px;padding:32px 24px;width:100%;max-width:340px;border:1px solid var(--divider);text-align:center}
+.diff-picker-card h3{font-size:20px;margin-bottom:20px}
+.diff-picker-btns{display:flex;gap:8px}
+.diff-pick-btn{flex:1;padding:16px 8px;border-radius:16px;border:2px solid var(--divider);background:var(--card);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+.diff-pick-btn.sel{border-color:var(--primary);background:rgba(255,107,107,0.15);color:var(--primary)}
+/* ── v2: Friend Picker ── */
+.friend-picker{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.92);display:none;flex-direction:column;padding:24px;padding-top:60px}
+.friend-picker.show{display:flex}
+.friend-picker h3{font-size:18px;margin-bottom:12px}
+.friend-picker .search-row{display:flex;gap:8px;margin-bottom:16px}
+.friend-picker .search-row input{flex:1;padding:12px 16px;border-radius:14px;border:2px solid var(--divider);background:var(--card);color:var(--text);font-size:15px;outline:none}
+.friend-picker .search-row input:focus{border-color:var(--primary)}
+.friend-picker .search-row button{padding:12px 20px;border-radius:14px;border:none;background:var(--primary);color:#fff;font-size:14px;cursor:pointer}
+.friend-picker .list{flex:1;overflow-y:auto}
+.friend-picker .item{display:flex;align-items:center;justify-content:space-between;padding:14px 12px;border-bottom:1px solid var(--divider);gap:10px}
+.friend-picker .item .info{flex:1;min-width:0}
+.friend-picker .item .name{font-size:15px;font-weight:600}
+.friend-picker .item .sub{font-size:12px;color:var(--text2)}
+.friend-picker .item button{padding:8px 18px;border-radius:12px;border:none;font-size:13px;font-weight:600;cursor:pointer}
+.friend-picker .item .btn-send{background:var(--primary);color:#fff}
+.friend-picker .item .btn-add{background:var(--accent);color:#000}
+.friend-picker .close-btn{position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,0.1);color:var(--text);font-size:18px;cursor:pointer}
+.friend-picker .empty{text-align:center;color:var(--text2);padding:40px;font-size:14px}
+/* ── v2: Feedback Bar ── */
+.feedback-btn{width:36px;height:36px;border-radius:50%;border:none;background:var(--card);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.feedback-btn:hover{background:rgba(255,255,255,0.12);transform:scale(1.08)}
+.lang-btn{width:auto;height:28px;border-radius:14px;padding:0 10px;border:1px solid var(--divider);background:var(--card);color:var(--text2);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+.lang-btn:hover{color:var(--text);border-color:var(--primary)}
+.feedback-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+.feedback-overlay.show{display:flex}
+.feedback-overlay h3{font-size:18px;margin-bottom:4px}
+.feedback-overlay textarea{width:100%;max-width:340px;height:120px;padding:14px;border-radius:14px;border:2px solid var(--divider);background:var(--card);color:var(--text);font-size:15px;resize:none;outline:none}
+.feedback-overlay textarea:focus{border-color:var(--primary)}
+/* ── v2: User info in topbar ── */
+.user-info{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)}
+.user-info .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.user-info button{background:none;border:none;color:var(--text2);font-size:12px;cursor:pointer;padding:2px 6px}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- ════ Home ════ -->
+  <div class="screen active" id="homeScreen">
+    <div class="topbar">
+      <span class="logo">🧩 开心拼</span>
+      <span id="homeUserInfo">
+        <button onclick="showAuth()" class="login-pill">登录 / 注册</button>
+      </span>
+      <button class="feedback-btn" onclick="openFeedback('home')" title="反馈">💬</button>
+      <button class="lang-btn" onclick="toggleLang()" data-i18n="langBtn" id="langBtn">EN</button>
+    </div>
+    <div class="home-content">
+      <div class="pick-cards">
+        <div class="pick-card" id="pickGallery">
+          <span class="icon">🖼️</span><span class="label" data-i18n="gallery">从相册选择</span>
+          <input type="file" accept="image/*" id="fileInput">
+        </div>
+        <div class="pick-card" id="pickCamera">
+          <span class="icon">📸</span><span class="label" data-i18n="camera">拍照</span>
+          <input type="file" accept="image/*" capture="environment" id="cameraInput">
+        </div>
+      </div>
+      <div class="preview-box" id="previewBox">
+        <span class="placeholder" id="previewPlaceholder" data-i18n="noImage">📷<br>尚未选择图片</span>
+        <button class="remove-btn" id="removeBtn">✕</button>
+      </div>
+      <div class="challenge-card" id="challengeCard">
+        <h3>🧩 <span class="challenger" id="challengerName"></span> 邀请你挑战拼图！</h3>
+        <div class="stats">
+          <div class="stat"><div class="val" id="chalGrid"></div><div class="lbl">难度</div></div>
+          <div class="stat"><div class="val" id="chalTime"></div><div class="lbl">挑战者用时</div></div>
+        </div>
+        <div class="taunt" id="chalTaunt">你能超越他吗？</div>
+        <button class="accept-btn" id="acceptChallengeBtn">🎯 接受挑战</button>
+      </div>
+      <div class="diff-label" id="diffLabel" data-i18n="difficulty">选择难度</div>
+      <div class="diff-row" id="diffRow">
+        <button class="diff-btn" data-diff="3"><span data-i18n="easy">简单</span><small>3×3</small></button>
+        <button class="diff-btn sel" data-diff="5"><span data-i18n="medium">中等</span><small>5×5</small></button>
+        <button class="diff-btn" data-diff="7"><span data-i18n="hard">困难</span><small>7×7</small></button>
+      </div>
+      <div class="challenge-inbox" id="challengeInbox"></div>
+      <div class="btn-row-2">
+        <button class="start-btn" id="startBtn" disabled data-i18n="startPuzzle">开始拼图</button>
+        <button class="share-puzzle-btn" id="sharePuzzleBtn" disabled data-i18n="sharePuzzle">📤 分享拼图</button>
+      </div>
+      <button class="recrop-btn" id="recropBtn" style="display:none" data-i18n="recrop">✂️ 重新裁剪</button>
+    </div>
+  </div>
+
+  <!-- ════ Game ════ -->
+  <div class="screen" id="gameScreen">
+    <div class="topbar">
+      <button id="backBtn" title="返回">←</button>
+      <span class="timer" id="timer">00:00</span>
+      <span class="badge" id="progress">0/25</span>
+      <button class="feedback-btn" onclick="openFeedback('game')" title="反馈">💬</button>
+    </div>
+    <div class="game-area">
+      <div class="board-wrap" id="boardWrap">
+        <canvas id="boardCanvas"></canvas>
+      </div>
+      <div class="shelf-wrap" id="shelfWrap">
+        <div class="shelf-label" id="shelfLabel"><span data-i18n="shelfLabel">待拼块</span> · 0 块</div>
+        <canvas id="shelfCanvas"></canvas>
+      </div>
+    </div>
+    <div class="overlay" id="completeOverlay">
+      <div class="dialog">
+        <h2 data-i18n="completeTitle">🎉 拼图完成！</h2>
+        <p id="completeMsg"></p>
+        <button class="btn-primary" id="shareCompleteBtn" data-i18n="shareToFriend">📤 分享给朋友玩</button>
+        <button class="btn-secondary" id="goHomeBtn" data-i18n="goHome">返回首页</button>
+        <button class="btn-primary" id="replayBtn" data-i18n="replay">再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ Crop Screen ════ -->
+  <div class="crop-overlay" id="cropOverlay">
+    <div class="crop-toolbar">
+      <span data-i18n="cropTitle">调整图片位置</span>
+      <span style="font-size:11px;color:var(--text2);" data-i18n="cropHint">拖拽平移 · 双指缩放</span>
+    </div>
+    <div class="crop-canvas-wrap" id="cropWrap">
+      <canvas id="cropCanvas"></canvas>
+      <div class="crop-frame">
+        <div class="crop-frame-box" id="cropFrame"></div>
+      </div>
+    </div>
+    <div class="crop-bottom">
+      <button class="btn-secondary" id="cropCancel" data-i18n="cancel">取消</button>
+      <button class="btn-primary" id="cropConfirm" data-i18n="confirmCrop">确认裁剪 ✓</button>
+    </div>
+  </div>
+
+  <!-- ════ v2: Auth Overlay ════ -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-card">
+      <div class="ver">PuzzleMate v2.0</div>
+      <div class="auth-tabs">
+        <button class="auth-tab sel" id="authTabLogin" onclick="switchAuthTab('login')">登录</button>
+        <button class="auth-tab" id="authTabReg" onclick="switchAuthTab('register')">注册</button>
+      </div>
+
+      <!-- Login Panel -->
+      <div class="auth-panel active" id="authPanelLogin">
+        <div class="icon">🔑</div>
+        <div class="title" data-i18n="welcome">欢迎回来</div>
+        <div class="desc" data-i18n="homeLoginDesc">输入手机号或ID和密码登录</div>
+        <input type="text" id="loginPhone" placeholder="手机号或ID" maxlength="20" data-i18n-placeholder="phoneOrIdPlaceholder">
+        <input type="password" id="loginPassword" placeholder="6位数字密码" maxlength="6" inputmode="numeric" pattern="[0-9]*" data-i18n-placeholder="pwPlaceholder">
+        <button class="btn-primary" onclick="doLogin()" data-i18n="loginBtn">登录</button>
+        <button class="btn-secondary" onclick="hideAuth()" data-i18n="later">稍后再说</button>
+      </div>
+
+      <!-- Register Panel -->
+      <div class="auth-panel" id="authPanelReg">
+        <div class="icon">📱</div>
+        <div class="title" data-i18n="homeRegTitle">注册账号</div>
+        <div class="desc" id="regDesc" data-i18n="regStep1">Step 1: 输入手机号</div>
+        <input type="tel" id="regPhone" placeholder="手机号" maxlength="11" data-i18n-placeholder="phonePlaceholder">
+        <div id="regCodeRow" style="display:none;width:100%">
+          <input type="text" id="regCode" placeholder="验证码" maxlength="6" inputmode="numeric" style="letter-spacing:8px" data-i18n-placeholder="codePlaceholder">
+          <div class="hint"><span data-i18n="codeHint">Demo: 输入 123456</span></div>
+        </div>
+        <div id="regUidRow" style="display:none;width:100%">
+          <input type="text" id="regUid" placeholder="设置你的ID" maxlength="16" data-i18n-placeholder="idPlaceholder">
+          <div class="hint" data-i18n="idHint">2-16位，支持字母/数字/中文</div>
+        </div>
+        <div id="regPwRow" style="display:none;width:100%">
+          <div class="pw-row">
+            <input type="password" id="regPassword" placeholder="6位数字密码" maxlength="6" inputmode="numeric" pattern="[0-9]*" data-i18n-placeholder="pwPlaceholder">
+            <input type="password" id="regPassword2" placeholder="再次输入密码" maxlength="6" inputmode="numeric" pattern="[0-9]*" data-i18n-placeholder="pwAgainPlaceholder">
+          </div>
+          <div class="hint" data-i18n="pwHint">6位纯数字密码</div>
+        </div>
+        <button class="btn-primary" id="regBtn" onclick="doRegNext()" data-i18n="getCode">获取验证码</button>
+        <button class="btn-secondary" onclick="hideAuth()" data-i18n="later">稍后再说</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ v2: Friend Picker ════ -->
+  <div class="friend-picker" id="friendPicker">
+    <button class="close-btn" onclick="hideFriendPicker()">✕</button>
+    <h3>👥 分享给好友</h3>
+    <div class="search-row">
+      <input type="text" id="friendSearchInput" placeholder="输入手机号或用户ID搜索">
+      <button onclick="searchFriends()">搜索</button>
+    </div>
+    <input type="text" id="shareMessage" placeholder="留言（可选，最多20字）" maxlength="20" style="width:100%;padding:10px 14px;border-radius:12px;border:2px solid var(--divider);background:var(--card);color:var(--text);font-size:14px;outline:none;margin-bottom:8px">
+    <div class="list" id="friendList">
+      <div class="empty" id="friendEmpty">搜索好友手机号或ID<br>或复制链接直接分享</div>
+    </div>
+  </div>
+
+  <!-- ════ v2: Feedback Overlay ════ -->
+  <div class="feedback-overlay" id="feedbackOverlay">
+    <h3>💬 反馈</h3>
+    <textarea id="feedbackContent" placeholder="请描述您的建议或问题..." data-i18n-placeholder="feedbackPlaceholder"></textarea>
+    <div class="btn-row" style="max-width:340px;width:100%;display:flex;gap:10px">
+      <button class="btn-secondary" style="flex:1" onclick="hideFeedback()" data-i18n="cancel">取消</button>
+      <button class="btn-primary" style="flex:1" onclick="submitFeedback()" data-i18n="submitFeedback">提交</button>
+    </div>
+  </div>
+
+  <!-- ════ Loading ════ -->
+  <div class="loading" id="loadingOverlay">
+    <div class="spinner"></div>
+    <span id="loadingMsg">准备中...</span>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// PuzzleMate Web MVP
+// ═══════════════════════════════════════════
+
+// Canvas roundRect polyfill
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    if (typeof r === 'number') r = { tl: r, tr: r, br: r, bl: r };
+    this.beginPath();
+    this.moveTo(x + r.tl, y);
+    this.lineTo(x + w - r.tr, y);
+    this.quadraticCurveTo(x + w, y, x + w, y + r.tr);
+    this.lineTo(x + w, y + h - r.br);
+    this.quadraticCurveTo(x + w, y + h, x + w - r.br, y + h);
+    this.lineTo(x + r.bl, y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - r.bl);
+    this.lineTo(x, y + r.tl);
+    this.quadraticCurveTo(x, y, x + r.tl, y);
+    this.closePath();
+    return this;
+  };
+}
+
+// ── DOM refs ──
+const $ = id => document.getElementById(id);
+const homeScreen = $('homeScreen');
+const gameScreen = $('gameScreen');
+const boardCanvas = $('boardCanvas');
+const shelfCanvas = $('shelfCanvas');
+const boardWrap = $('boardWrap');
+const shelfWrap = $('shelfWrap');
+const timerEl = $('timer');
+const progressEl = $('progress');
+const shelfLabel = $('shelfLabel');
+const loadingOverlay = $('loadingOverlay');
+const loadingMsg = $('loadingMsg');
+const completeOverlay = $('completeOverlay');
+const completeMsg = $('completeMsg');
+const toast = $('toast');
+const previewBox = $('previewBox');
+const previewPlaceholder = $('previewPlaceholder');
+
+// ═══════════════════════════════════════════
+// v2: I18N
+// ═══════════════════════════════════════════
+
+const I18N = {
+  zh: {
+    langBtn: 'EN',
+    login: '登录 / 注册',
+    logout: '退出',
+    welcome: '欢迎回来',
+    welcomeBack: '欢迎回来，',
+    regSuccess: '注册成功！欢迎 ',
+    loggedOut: '已退出登录',
+    homeLoginDesc: '输入手机号或ID和密码登录',
+    homeRegTitle: '注册账号',
+    regStep1: 'Step 1: 输入手机号',
+    regStep2: 'Step 2: 输入验证码',
+    regStep3: 'Step 3: 设置你的ID',
+    regStep4: 'Step 4: 设置6位数字密码',
+    getCode: '获取验证码',
+    verifyNext: '验证并下一步',
+    nextStep: '下一步',
+    finishReg: '完成注册',
+    loginBtn: '登录',
+    later: '稍后再说',
+    idPlaceholder: '设置你的ID',
+    idHint: '2-16位，支持字母/数字/中文',
+    phonePlaceholder: '手机号',
+    phoneOrIdPlaceholder: '手机号或ID',
+    codePlaceholder: '验证码',
+    codeHint: 'Demo: 输入 123456',
+    pwPlaceholder: '6位数字密码',
+    pwAgainPlaceholder: '再次输入密码',
+    pwHint: '6位纯数字密码',
+    codeSent: '验证码已发送',
+    gallery: '从相册选择',
+    camera: '拍照',
+    noImage: '尚未选择图片',
+    difficulty: '选择难度',
+    easy: '简单',
+    medium: '中等',
+    hard: '困难',
+    startPuzzle: '开始拼图',
+    sharePuzzle: '📤 分享拼图',
+    recrop: '重新裁剪',
+    share: '分享',
+    hint: '查看原图',
+    undo: '撤销',
+    back: '返回',
+    feedback: '反馈',
+    submitFeedback: '提交',
+    cancel: '取消',
+    feedbackPlaceholder: '请描述您的建议或问题...',
+    thanksFeedback: '感谢反馈！🙏',
+    cropTitle: '调整图片位置',
+    cropHint: '拖拽平移 · 双指缩放',
+    confirmCrop: '确认裁剪',
+    processing: '正在处理图片...',
+    generating: '正在生成拼图块...',
+    puzzleFail: '生成拼图失败: ',
+    cropFail: '裁剪失败: ',
+    shareFail: '发送失败: ',
+    submitFail: '提交失败: ',
+    noLink: '无可用链接',
+    linkCopied: '链接已复制到剪贴板',
+    copyFailed: '复制失败',
+    sentToFriend: '已发送给好友！',
+    friendAdded: '已添加好友',
+    loginFirst: '请先登录',
+    completeTitle: '拼图完成！',
+    shareToFriend: '分享给朋友玩',
+    goHome: '返回首页',
+    replay: '再来一局',
+    shelfLabel: '待拼块',
+    acceptChallenge: '接受挑战',
+    challengeTaunt: '你能超越他吗？',
+    challengeCard: '邀请你挑战拼图！',
+    challengeDiff: '难度',
+    challengeTime: '挑战者用时',
+    phoneErr: '请输入正确的11位手机号',
+    codeErr: '请输入验证码',
+    pwErr: '密码必须为6位数字',
+    pwMismatch: '两次密码不一致',
+    uidErr: 'ID至少2位',
+    loginErr: '请输入手机号或ID',
+    pwRequired: '请输入密码',
+    feedbackErr: '请输入反馈内容',
+  },
+  en: {
+    langBtn: '中',
+    login: 'Login / Register',
+    logout: 'Logout',
+    welcome: 'Welcome Back',
+    welcomeBack: 'Welcome back, ',
+    regSuccess: 'Registered! Welcome ',
+    loggedOut: 'Logged out',
+    homeLoginDesc: 'Enter phone number or ID and password',
+    homeRegTitle: 'Register',
+    regStep1: 'Step 1: Enter phone number',
+    regStep2: 'Step 2: Enter verification code',
+    regStep3: 'Step 3: Set your ID',
+    regStep4: 'Step 4: Set 6-digit password',
+    getCode: 'Get Code',
+    verifyNext: 'Verify & Next',
+    nextStep: 'Next',
+    finishReg: 'Complete',
+    loginBtn: 'Login',
+    later: 'Later',
+    idPlaceholder: 'Set your ID',
+    idHint: '2-16 chars, letters/numbers/Chinese ok',
+    phonePlaceholder: 'Phone Number',
+    phoneOrIdPlaceholder: 'Phone or ID',
+    codePlaceholder: 'Code',
+    codeHint: 'Demo: enter 123456',
+    pwPlaceholder: '6-digit password',
+    pwAgainPlaceholder: 'Re-enter password',
+    pwHint: '6-digit numeric password',
+    codeSent: 'Code sent',
+    gallery: 'From Gallery',
+    camera: 'Camera',
+    noImage: 'No image selected',
+    difficulty: 'Difficulty',
+    easy: 'Easy',
+    medium: 'Medium',
+    hard: 'Hard',
+    startPuzzle: 'Start Puzzle',
+    sharePuzzle: '📤 Share Pieces',
+    recrop: 'Re-crop',
+    share: 'Share',
+    hint: 'Show Reference',
+    undo: 'Undo',
+    back: 'Back',
+    feedback: 'Feedback',
+    submitFeedback: 'Submit',
+    cancel: 'Cancel',
+    feedbackPlaceholder: 'Describe your suggestion or issue...',
+    thanksFeedback: 'Thanks for feedback! 🙏',
+    cropTitle: 'Adjust Image',
+    cropHint: 'Drag to pan · Pinch to zoom',
+    confirmCrop: 'Confirm Crop',
+    processing: 'Processing image...',
+    generating: 'Generating pieces...',
+    puzzleFail: 'Puzzle generation failed: ',
+    cropFail: 'Crop failed: ',
+    shareFail: 'Send failed: ',
+    submitFail: 'Submit failed: ',
+    noLink: 'No link available',
+    linkCopied: 'Link copied',
+    copyFailed: 'Copy failed',
+    sentToFriend: 'Sent to friend!',
+    friendAdded: 'Friend added',
+    loginFirst: 'Please login first',
+    completeTitle: 'Puzzle Complete!',
+    shareToFriend: 'Share to Friends',
+    goHome: 'Home',
+    replay: 'Play Again',
+    shelfLabel: 'Pieces',
+    acceptChallenge: 'Accept Challenge',
+    challengeTaunt: 'Can you beat this?',
+    challengeCard: 'challenges you!',
+    challengeDiff: 'Difficulty',
+    challengeTime: 'Challenger Time',
+    phoneErr: 'Please enter a valid 11-digit phone number',
+    codeErr: 'Please enter the verification code',
+    pwErr: 'Password must be 6 digits',
+    pwMismatch: 'Passwords do not match',
+    uidErr: 'ID must be at least 2 characters',
+    loginErr: 'Please enter phone number or ID',
+    pwRequired: 'Please enter password',
+    feedbackErr: 'Please enter feedback content',
+  }
+};
+
+let currentLang = localStorage.getItem('puzzlemate_lang') || 'zh';
+
+function t(key) {
+  return (I18N[currentLang] && I18N[currentLang][key]) || (I18N.zh[key]) || key;
+}
+
+function applyLanguage() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    const text = t(key);
+    if (text) el.textContent = text;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    const text = t(key);
+    if (text) el.placeholder = text;
+  });
+}
+
+function setLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem('puzzlemate_lang', currentLang);
+  applyLanguage();
+  // Refresh dynamic elements that use t()
+  updateUserUI();
+  if ($('authOverlay').classList.contains('show')) updateRegUI();
+}
+
+function toggleLang() {
+  setLanguage(currentLang === 'zh' ? 'en' : 'zh');
+}
+
+// ── State ──
+let selectedImage = null;
+let gridSize = 5;
+
+// ── v2: Auth state ──
+let authToken = localStorage.getItem('puzzlemate_token') || null;
+let currentUser = null;
+let _currentGameSessionId = null;
+let _gameStartTime = null;
+let pieces = [];
+let placedCount = 0;
+let totalCount = 0;
+let timerSec = 0;
+let timerInterval = null;
+let draggingPiece = null;
+let dragStartPos = null;   // piece position when drag started
+let dragTouchOffset = null; // offset of touch within piece
+let isDragging = false;
+let selectedPiece = null;        // Tap-selected piece (highlighted)
+let _touchPiece = null;          // Piece under touch for tap detection
+let _touchStart = null;          // Touch start {x, y, time}
+let snapEffects = [];          // [{x, y, size, time}] for snap animations
+let refImgPos = null;          // null=bottom-right auto, {x,y}=user dragged position
+let draggingRef = false;       // dragging the reference image
+let boardRect = null;       // {x, y, w, h, scale}
+let pieceScale = 1;
+let lastPlaced = [];         // stack for undo
+let hintVisible = false;       // reference image (no toggle button in v3)
+let puzzleRefCanvas = null;   // cropped puzzle source for reference
+let lastCroppedCanvas = null;  // cached crop for difficulty changes
+let _croppedDataUrl = null;    // data URL backup for canvas persistence
+let _persistEl = null;         // hidden DOM element to anchor canvas
+
+// ── Challenge state ──
+let challengeMode = false;
+let challengeParams = null;   // { grid, seed, name, time }
+let sampleImage = null;       // generated sample image for challenge mode
+
+// ── Board & Shelf canvas contexts ──
+const bctx = boardCanvas.getContext('2d');
+const sctx = shelfCanvas.getContext('2d');
+
+// ── Crop state ──
+let cropImg = null;
+let cropScale = 1, cropMinScale = 1;
+let cropOffsetX = 0, cropOffsetY = 0;
+let cropDragging = false, cropLastX = 0, cropLastY = 0;
+const cropCanvas = $('cropCanvas');
+const cctx = cropCanvas.getContext('2d');
+
+// ═══════════════════════════════════════════
+// CROP SCREEN
+// ═══════════════════════════════════════════
+
+// ═══════════════════════════════════════════
+// CHALLENGE MODE
+// ═══════════════════════════════════════════
+
+function checkChallengeMode() {
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has('grid')) return false;
+  challengeMode = true;
+  challengeParams = {
+    grid: parseInt(params.get('grid')) || 5,
+    seed: parseInt(params.get('seed')) || 42,
+    name: params.get('name') || '朋友',
+    time: params.get('time') || '00:00',
+  };
+  // Set grid size to match challenge
+  gridSize = challengeParams.grid;
+  // Show challenge card
+  const card = $('challengeCard');
+  $('challengerName').textContent = challengeParams.name;
+  $('chalGrid').textContent = challengeParams.grid + '×' + challengeParams.grid;
+  $('chalTime').textContent = challengeParams.time;
+  card.classList.add('show');
+  // Hide normal image picker and difficulty
+  $('diffLabel').style.display = 'none';
+  $('diffRow').style.display = 'none';
+  // Highlight difficulty button
+  const diffBtns = $('diffRow').querySelectorAll('.diff-btn');
+  diffBtns.forEach(b => b.classList.remove('sel'));
+  const matchBtn = $('diffRow').querySelector(`[data-diff="${challengeParams.grid}"]`);
+  if (matchBtn) matchBtn.classList.add('sel');
+  // Try to load image from URL hash, otherwise generate sample
+  const hash = window.location.hash.substring(1); // remove #
+  if (hash) {
+    try {
+      sampleImage = decodeURIComponent(hash);
+    } catch(e) { sampleImage = null; }
+  }
+  if (!sampleImage || !sampleImage.startsWith('data:image/')) {
+    sampleImage = generateSampleImage();
+  }
+  // Show sample preview
+  previewBox.classList.add('has-image');
+  previewPlaceholder.style.display = 'none';
+  let img = previewBox.querySelector('img');
+  if (!img) { img = document.createElement('img'); previewBox.appendChild(img); }
+  img.src = sampleImage;
+  $('startBtn').disabled = false; $('sharePuzzleBtn').disabled = false;
+  return true;
+}
+
+function generateSampleImage() {
+  // Generate a colorful abstract canvas as the puzzle image
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  // Gradient background
+  const grad = ctx.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0, '#FF6B6B');
+  grad.addColorStop(0.3, '#4ECDC4');
+  grad.addColorStop(0.6, '#FFE66D');
+  grad.addColorStop(1, '#6C5CE7');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Overlay circles for visual interest
+  for (let i = 0; i < 20; i++) {
+    const cx = Math.random() * size;
+    const cy = Math.random() * size;
+    const r = 20 + Math.random() * 80;
+    ctx.fillStyle = `rgba(255,255,255,${0.1 + Math.random() * 0.2})`;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Add some text
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.font = 'bold 40px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🧩 PuzzleMate', size / 2, size / 2);
+
+  return canvas.toDataURL('image/jpeg', 0.8);
+}
+
+function acceptChallenge() {
+  if (!challengeMode || !sampleImage) return;
+  selectedImage = sampleImage;
+  // Use challenge seed for deterministic pieces
+  _challengeSeed = challengeParams.seed;
+  startGame();
+}
+let _challengeSeed = null;
+
+function generateChallengeURL() {
+  const base = window.location.href.split('?')[0].split('#')[0];
+  const m = Math.floor(timerSec / 60).toString().padStart(2, '0');
+  const s = (timerSec % 60).toString().padStart(2, '0');
+  const time = m + ':' + s;
+  const seed = Math.floor(Math.random() * 99999);
+  let url = `${base}?grid=${gridSize}&seed=${seed}&name=${encodeURIComponent('玩家')}&time=${time}`;
+
+  // Embed the puzzle image as base64 JPEG in the URL hash
+  if (puzzleRefCanvas) {
+    try {
+      // Resize to max 400px to keep URL manageable
+      const maxSize = 400;
+      let src = puzzleRefCanvas;
+      if (puzzleRefCanvas.width > maxSize || puzzleRefCanvas.height > maxSize) {
+        const scale = maxSize / Math.max(puzzleRefCanvas.width, puzzleRefCanvas.height);
+        const tmp = document.createElement('canvas');
+        tmp.width = Math.round(puzzleRefCanvas.width * scale);
+        tmp.height = Math.round(puzzleRefCanvas.height * scale);
+        const tctx = tmp.getContext('2d');
+        tctx.drawImage(puzzleRefCanvas, 0, 0, tmp.width, tmp.height);
+        src = tmp;
+      }
+      const dataURL = src.toDataURL('image/jpeg', 0.7);
+      url += '#' + encodeURIComponent(dataURL);
+    } catch(e) { /* ignore, link works without image */ }
+  }
+  return url;
+}
+
+function showCropScreen() {
+  if (!selectedImage) return;
+  cropImg = new Image();
+  cropImg.onload = () => {
+    cropScale = 1;
+    cropOffsetX = 0; cropOffsetY = 0;
+    $('cropOverlay').classList.add('show');
+    renderCrop();
+  };
+  cropImg.src = selectedImage;
+}
+
+function hideCropScreen() {
+  $('cropOverlay').classList.remove('show');
+}
+
+function renderCrop() {
+  const wrap = $('cropWrap');
+  const wrapW = wrap.clientWidth, wrapH = wrap.clientHeight;
+  cropCanvas.width = wrapW; cropCanvas.height = wrapH;
+  cctx.clearRect(0, 0, wrapW, wrapH);
+
+  // Dark background
+  cctx.fillStyle = '#000';
+  cctx.fillRect(0, 0, wrapW, wrapH);
+
+  // Draw image with transform
+  const imgW = cropImg.width * cropScale;
+  const imgH = cropImg.height * cropScale;
+  const cx = wrapW / 2 + cropOffsetX;
+  const cy = wrapH / 2 + cropOffsetY;
+  const imgX = cx - imgW / 2;
+  const imgY = cy - imgH / 2;
+
+  cctx.drawImage(cropImg, imgX, imgY, imgW, imgH);
+
+  // Crop frame (square, centered)
+  const frameSize = Math.min(wrapW, wrapH) * 0.94;
+  const frameX = (wrapW - frameSize) / 2;
+  const frameY = (wrapH - frameSize) / 2;
+
+  // Update frame element
+  const frame = $('cropFrame');
+  frame.style.width = frameSize + 'px';
+  frame.style.height = frameSize + 'px';
+
+  // Semi-transparent overlay outside frame
+  cctx.fillStyle = 'rgba(0,0,0,0.55)';
+  cctx.fillRect(0, 0, wrapW, frameY);                  // top
+  cctx.fillRect(0, frameY + frameSize, wrapW, wrapH);  // bottom
+  cctx.fillRect(0, frameY, frameX, frameSize);          // left
+  cctx.fillRect(frameX + frameSize, frameY, wrapW, frameSize); // right
+
+  // Frame border
+  cctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  cctx.lineWidth = 2;
+  cctx.setLineDash([6, 3]);
+  cctx.strokeRect(frameX, frameY, frameSize, frameSize);
+  cctx.setLineDash([]);
+
+  // Corner accents
+  const cornerLen = 20;
+  cctx.strokeStyle = '#FF6B6B';
+  cctx.lineWidth = 3;
+  cctx.setLineDash([]);
+  const corners = [
+    [frameX, frameY, 1, 1], [frameX+frameSize, frameY, -1, 1],
+    [frameX, frameY+frameSize, 1, -1], [frameX+frameSize, frameY+frameSize, -1, -1]
+  ];
+  for (const [cx, cy, sx, sy] of corners) {
+    cctx.beginPath();
+    cctx.moveTo(cx, cy + sy * cornerLen);
+    cctx.lineTo(cx, cy);
+    cctx.lineTo(cx + sx * cornerLen, cy);
+    cctx.stroke();
+  }
+
+  // Compute min scale: image must fill frame
+  cropMinScale = frameSize / Math.max(cropImg.width, cropImg.height);
+  if (cropScale < cropMinScale) cropScale = cropMinScale;
+}
+
+// Crop: pinch zoom state
+let cropPinchDist = 0;
+let cropPinchScale = 1;
+
+// Crop events
+$('cropWrap').addEventListener('wheel', e => {
+  e.preventDefault();
+  const zoom = e.deltaY < 0 ? 1.08 : 1 / 1.08;
+  cropScale = Math.max(cropMinScale, Math.min(cropScale * zoom, cropMinScale * 6));
+  renderCrop();
+}, { passive: false });
+
+$('cropWrap').addEventListener('mousedown', e => {
+  cropDragging = true; cropLastX = e.clientX; cropLastY = e.clientY;
+});
+$('cropWrap').addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    cropDragging = true;
+    cropLastX = e.touches[0].clientX; cropLastY = e.touches[0].clientY;
+    cropPinchDist = 0;
+  } else if (e.touches.length === 2) {
+    cropDragging = false;
+    cropPinchDist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    cropPinchScale = cropScale;
+  }
+});
+window.addEventListener('mousemove', e => {
+  if (!cropDragging || !$('cropOverlay').classList.contains('show')) return;
+  cropOffsetX += e.clientX - cropLastX;
+  cropOffsetY += e.clientY - cropLastY;
+  cropLastX = e.clientX; cropLastY = e.clientY;
+  renderCrop();
+});
+window.addEventListener('touchmove', e => {
+  if (!$('cropOverlay').classList.contains('show')) return;
+  if (e.touches.length === 2 && cropPinchDist > 0) {
+    // Pinch to zoom
+    e.preventDefault();
+    const dist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    cropScale = Math.max(cropMinScale, Math.min(cropPinchScale * (dist / cropPinchDist), cropMinScale * 6));
+    renderCrop();
+  } else if (cropDragging && e.touches.length === 1) {
+    cropOffsetX += e.touches[0].clientX - cropLastX;
+    cropOffsetY += e.touches[0].clientY - cropLastY;
+    cropLastX = e.touches[0].clientX; cropLastY = e.touches[0].clientY;
+    renderCrop();
+  }
+}, { passive: false });
+window.addEventListener('mouseup', () => { cropDragging = false; });
+window.addEventListener('touchend', () => { cropDragging = false; cropPinchDist = 0; });
+
+// Get crop rect in image coordinates
+function getCropRect() {
+  const wrap = $('cropWrap');
+  const frameSize = Math.min(wrap.clientWidth, wrap.clientHeight) * 0.94;
+  const fx = (wrap.clientWidth - frameSize) / 2;
+  const fy = (wrap.clientHeight - frameSize) / 2;
+  const cx = wrap.clientWidth / 2 + cropOffsetX;
+  const cy = wrap.clientHeight / 2 + cropOffsetY;
+  const imgW = cropImg.width * cropScale;
+  const imgH = cropImg.height * cropScale;
+  const imgX = cx - imgW / 2;
+  const imgY = cy - imgH / 2;
+  return {
+    sx: (fx - imgX) / cropScale,
+    sy: (fy - imgY) / cropScale,
+    sw: frameSize / cropScale,
+    sh: frameSize / cropScale,
+  };
+}
+
+let _savedCropRect = null;
+
+async function applyCropImg() {
+  if (!cropImg || !_savedCropRect) return null;
+  const originalImg = await loadImageElement(selectedImage);
+  const crop = _savedCropRect;
+  _savedCropRect = null;
+  const cropCanvas = document.createElement('canvas');
+  cropCanvas.width = crop.sw;
+  cropCanvas.height = crop.sh;
+  const cropCtx = cropCanvas.getContext('2d');
+  cropCtx.drawImage(originalImg,
+    Math.max(0, crop.sx), Math.max(0, crop.sy),
+    Math.min(originalImg.width - crop.sx, crop.sw),
+    Math.min(originalImg.height - crop.sy, crop.sh),
+    0, 0, crop.sw, crop.sh);
+  lastCroppedCanvas = cropCanvas;
+  puzzleRefCanvas = cropCanvas;
+  _croppedDataUrl = cropCanvas.toDataURL();
+  // Anchor to DOM so browser doesn't reclaim backing store
+  if (_persistEl) _persistEl.remove();
+  _persistEl = cropCanvas;
+  cropCanvas.style.display = 'none';
+  document.body.appendChild(cropCanvas);
+  return cropCanvas;
+}
+
+$('cropConfirm').addEventListener('click', async () => {
+  // Must capture crop rect BEFORE hiding overlay (hidden elements have 0 size)
+  _savedCropRect = getCropRect();
+  hideCropScreen();
+  showLoading(t('processing'));
+  try {
+    await applyCropImg();
+    hideLoading();
+    // Update preview with cropped image
+    let img = previewBox.querySelector('img');
+    if (!img) { img = document.createElement('img'); previewBox.appendChild(img); }
+    img.src = lastCroppedCanvas.toDataURL();
+    previewBox.classList.add('has-image');
+    previewPlaceholder.style.display = 'none';
+    $('startBtn').disabled = false; $('sharePuzzleBtn').disabled = false;
+    $('recropBtn').style.display = 'block';
+  } catch(e) {
+    hideLoading();
+    showToast(t('cropFail') + e.message);
+  }
+});
+
+$('cropCancel').addEventListener('click', () => {
+  _savedCropRect = null;
+  hideCropScreen();
+});
+
+// ═══════════════════════════════════════════
+// SCREEN NAVIGATION
+// ═══════════════════════════════════════════
+
+let _inboxPollTimer = null;
+
+function showScreen(name) {
+  homeScreen.classList.toggle('active', name === 'home');
+  gameScreen.classList.toggle('active', name === 'game');
+  if (name === 'home') {
+    stopTimer();
+    _pieceChallenge = null;
+    _challengeLockedGridSize = 0;
+    $('sharePuzzleBtn').disabled = !lastCroppedCanvas;
+    if (_currentGameSessionId) trackGameEnd(false);
+    if (authToken) { loadChallengeInbox(); startInboxPoll(); }
+  } else {
+    stopInboxPoll();
+  }
+}
+
+function startInboxPoll() {
+  stopInboxPoll();
+  _inboxPollTimer = setInterval(() => { if (authToken) loadChallengeInbox(); }, 10000);
+}
+function stopInboxPoll() {
+  if (_inboxPollTimer) { clearInterval(_inboxPollTimer); _inboxPollTimer = null; }
+}
+
+// ═══════════════════════════════════════════
+// HOME SCREEN
+// ═══════════════════════════════════════════
+
+$('pickGallery').addEventListener('click', () => $('fileInput').click());
+$('pickCamera').addEventListener('click', () => $('cameraInput').click());
+
+$('fileInput').addEventListener('change', e => loadImage(e.target.files[0]));
+$('cameraInput').addEventListener('change', e => loadImage(e.target.files[0]));
+
+// Drag & drop image from desktop
+previewBox.addEventListener('dragover', e => { e.preventDefault(); previewBox.style.borderColor = '#FF6B6B'; });
+previewBox.addEventListener('dragleave', () => previewBox.style.borderColor = '');
+previewBox.addEventListener('drop', e => {
+  e.preventDefault();
+  previewBox.style.borderColor = '';
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) loadImage(file);
+});
+
+$('removeBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  selectedImage = null;
+  lastCroppedCanvas = null;
+  previewBox.classList.remove('has-image');
+  previewBox.querySelector('img')?.remove();
+  previewPlaceholder.style.display = '';
+  $('recropBtn').style.display = 'none';
+  $('startBtn').disabled = true; $('sharePuzzleBtn').disabled = true;
+});
+
+// Difficulty buttons
+$('diffRow').addEventListener('click', e => {
+  const btn = e.target.closest('.diff-btn');
+  if (!btn) return;
+  $('diffRow').querySelectorAll('.diff-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  gridSize = parseInt(btn.dataset.diff);
+});
+
+$('recropBtn').addEventListener('click', () => {
+  lastCroppedCanvas = null;
+  $('recropBtn').style.display = 'none';
+  showCropScreen();
+});
+
+$('startBtn').addEventListener('click', () => {
+  if (!selectedImage || !lastCroppedCanvas) return;
+  startGame();
+});
+
+function loadImage(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    selectedImage = ev.target.result;
+    lastCroppedCanvas = null;
+    $('recropBtn').style.display = 'none';
+    $('challengeInbox').innerHTML = ''; // Clear request-next notice
+    // Show preview
+    let img = previewBox.querySelector('img');
+    if (!img) { img = document.createElement('img'); previewBox.appendChild(img); }
+    img.src = selectedImage;
+    previewBox.classList.add('has-image');
+    previewPlaceholder.style.display = 'none';
+    // Auto-enter crop screen after selecting image
+    showCropScreen();
+  };
+  reader.readAsDataURL(file);
+}
+
+// ═══════════════════════════════════════════
+// PUZZLE GENERATOR (Cubic Bezier curves)
+// ═══════════════════════════════════════════
+
+function showLoading(msg) {
+  loadingMsg.textContent = msg;
+  loadingOverlay.classList.add('show');
+}
+function hideLoading() { loadingOverlay.classList.remove('show'); }
+
+async function startGame() {
+  // v2: track game start (invisible to user)
+  trackGameStart();
+  showLoading(t('generating'));
+  try {
+    if (lastCroppedCanvas) {
+      // Normal path: already cropped
+      puzzleRefCanvas = lastCroppedCanvas;
+    } else if (selectedImage) {
+      // Fallback: challenge mode or direct call without crop
+      const img = await loadImageElement(selectedImage);
+      puzzleRefCanvas = img;
+      lastCroppedCanvas = img;
+    } else {
+      hideLoading();
+      return;
+    }
+    await generatePuzzle(puzzleRefCanvas, gridSize);
+    hideLoading();
+    showScreen('game');
+    resetGame();
+    renderAll();
+  } catch(e) {
+    hideLoading();
+    showToast(t('puzzleFail') + e.message);
+    console.error(e);
+  }
+}
+
+function loadImageElement(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('图片加载失败'));
+    // Support both Image elements and canvas elements
+    if (typeof src === 'object' && src.tagName) {
+      resolve(src);
+    } else {
+      img.src = src;
+    }
+  });
+}
+
+async function generatePuzzle(sourceImg, gs) {
+  totalCount = gs * gs;
+  pieces = [];
+  lastPlaced = [];
+
+  // Determine piece size
+  const maxBoardW = 380;
+  const maxBoardH = 420;
+  const cellW = maxBoardW / gs;
+  const cellH = maxBoardH / gs;
+  const cellSize = Math.min(cellW, cellH);
+  const boardW = cellSize * gs;
+  const boardH = cellSize * gs;
+
+  // Amplitude coefficient
+  const kBase = gs <= 3 ? 0.22 : gs <= 5 ? 0.19 : 0.16;
+  const maxAmp = cellSize * kBase * 1.2;
+  const margin = maxAmp + 4; // extra margin for tabs
+
+  const seed = _challengeSeed || 42;
+  _challengeSeed = null; // reset after use
+  const rnd = seedRandom(seed); // deterministic seed for reproducibility
+
+  // Edge cache: key = "H_row_col" or "V_row_col"
+  const edgeCache = {};
+
+  // Pre-generate all internal edges
+  for (let r = 0; r < gs; r++) {
+    for (let c = 0; c < gs; c++) {
+      if (c < gs - 1) {
+        const key = `V_${r}_${c+1}`;
+        edgeCache[key] = generateEdgeCurve(cellSize, kBase, rnd);
+      }
+      if (r < gs - 1) {
+        const key = `H_${r+1}_${c}`;
+        edgeCache[key] = generateEdgeCurve(cellSize, kBase, rnd);
+      }
+    }
+  }
+
+  // Render pieces
+  // First, create a full-board canvas with the source image in "cover" mode
+  const boardFullW = gs * cellSize;
+  const boardFullH = gs * cellSize;
+  const boardFull = document.createElement('canvas');
+  boardFull.width = boardFullW;
+  boardFull.height = boardFullH;
+  const bfCtx = boardFull.getContext('2d');
+
+  // Draw source image in cover mode onto board
+  const srcAspect = sourceImg.width / sourceImg.height;
+  const boardAspect = boardFullW / boardFullH;
+  let sw, sh, sx, sy;
+  if (srcAspect > boardAspect) {
+    sh = sourceImg.height;
+    sw = sh * boardAspect;
+    sx = (sourceImg.width - sw) / 2;
+    sy = 0;
+  } else {
+    sw = sourceImg.width;
+    sh = sw / boardAspect;
+    sx = 0;
+    sy = (sourceImg.height - sh) / 2;
+  }
+  bfCtx.drawImage(sourceImg, sx, sy, sw, sh, 0, 0, boardFullW, boardFullH);
+
+  for (let r = 0; r < gs; r++) {
+    for (let c = 0; c < gs; c++) {
+      const id = r * gs + c;
+      const isTop = r === 0, isBottom = r === gs - 1;
+      const isLeft = c === 0, isRight = c === gs - 1;
+      const isEdge = isTop || isBottom || isLeft || isRight;
+
+      // Complementarity: top/left edges use complement of cached type
+      // (opposite traversal direction → opposite type for seamless join)
+      const topCurve = isTop ? null : complementCurve(edgeCache[`H_${r}_${c}`]);
+      const bottomCurve = isBottom ? null : edgeCache[`H_${r+1}_${c}`];
+      const leftCurve = isLeft ? null : complementCurve(edgeCache[`V_${r}_${c}`]);
+      const rightCurve = isRight ? null : edgeCache[`V_${r}_${c+1}`];
+
+      // Render piece to offscreen canvas
+      const pieceW = cellSize + margin * 2;
+      const pieceH = cellSize + margin * 2;
+
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = pieceW;
+      offCanvas.height = pieceH;
+      const ctx = offCanvas.getContext('2d');
+
+      // Build clip path (Bezier curves)
+      const ampH = maxAmp;
+      const ampV = maxAmp * (cellSize / cellSize); // same since cell is square
+      const path = buildPiecePath(pieceW, pieceH, margin, topCurve, bottomCurve, leftCurve, rightCurve, ampH, ampV);
+      ctx.save();
+      ctx.clip(path);
+
+      // Draw source image portion from the full board canvas
+      const sx2 = (c * cellSize - margin);
+      const sy2 = (r * cellSize - margin);
+      const sw2 = cellSize + margin * 2;
+      const sh2 = cellSize + margin * 2;
+
+      ctx.drawImage(boardFull, sx2, sy2, sw2, sh2, 0, 0, pieceW, pieceH);
+
+      // Stroke
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+      ctx.lineWidth = 0.5;
+      ctx.stroke(path);
+      ctx.restore();
+
+      // Shelf: random position
+      const shelfX = 20 + rnd() * 180;
+      const shelfY = 20 + rnd() * 80;
+      const shelfRot = (rnd() - 0.5) * 0.7; // ±20 degrees
+
+      pieces.push({
+        id, gridRow: r, gridCol: c,
+        correctX: c * cellSize, correctY: r * cellSize,
+        width: pieceW, height: pieceH,
+        cellSize, margin,
+        isEdge,
+        canvas: offCanvas,
+        // Runtime state
+        x: shelfX, y: shelfY,
+        rotation: shelfRot,
+        placed: false,
+        // For drag: store shelf position separately
+        shelfX, shelfY, shelfRot,
+      });
+    }
+  }
+
+  // Fisher-Yates shuffle: randomize piece order once for difficulty
+  for (let i = pieces.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pieces[i], pieces[j]] = [pieces[j], pieces[i]];
+  }
+
+  pieceScale = 1; // will be recomputed on layout
+}
+
+// ── Bezier Constants (matching bezier_demo.html) ──
+const NECK_POS = 0.22;
+const NECK_DEPTH_RATIO = 0.25;
+const FLATNESS = 0.06;
+
+// ── Edge Curve Generation ──
+// Internal edges are always outy or inny (never flat)
+function generateEdgeCurve(edgeLen, kBase, rnd) {
+  const k = kBase * (0.85 + rnd() * 0.3);
+  const amp = edgeLen * k;
+  const isTab = rnd() < 0.5;
+  const signedAmp = isTab ? amp : -amp;
+  return { isFlat: false, amplitude: signedAmp };
+}
+
+function complementCurve(curve) {
+  if (!curve || curve.isFlat) return curve;
+  return { isFlat: false, amplitude: -curve.amplitude };
+}
+
+// ── Canonical Bezier control points ──
+function canonicalEdgePoints(L, sideType, amplitude) {
+  const A = amplitude;
+  if (sideType === 'flat' || Math.abs(A) < 1e-9) {
+    return [[0,0], [L,0]];
+  }
+  const sign = (sideType === 'outy') ? 1 : -1;
+  const n = NECK_POS;
+  const nd = Math.abs(A) * NECK_DEPTH_RATIO;
+  const d = L * FLATNESS;
+  return [
+    [0, 0],                              // P0
+    [L * n * 0.6, -nd * 0.8 * sign],     // C0
+    [L * 0.5 - d,  A * sign],            // C1
+    [L * 0.5,      A * sign],            // P2
+    [L * 0.5 + d,  A * sign],            // C0'
+    [L * (1 - n * 0.6), -nd * 0.8 * sign], // C1'
+    [L, 0]                               // P3
+  ];
+}
+
+// ── Transform canonical edge to world-space orientation ──
+function edgeToWorld(sx, sy, ex, ey, sideType, amplitude) {
+  const dx = ex - sx, dy = ey - sy;
+  const L = Math.hypot(dx, dy);
+  if (L < 1e-9) return;
+
+  const ux = dx / L, uy = dy / L;
+  // Outward normal for CW polygon in screen coords
+  const nx = uy, ny = -ux;
+
+  if (sideType === 'flat' || Math.abs(amplitude) < 1e-9) {
+    return; // caller handles flat with lineTo
+  }
+
+  const pts = canonicalEdgePoints(L, sideType, amplitude);
+  if (pts.length === 2) return;
+
+  const [P0, C0, C1, P2, C0p, C1p, P3] = pts;
+  function t(cx, cy) {
+    return [sx + ux*cx + nx*cy, sy + uy*cx + ny*cy];
+  }
+  const wC0 = t(...C0), wC1 = t(...C1), wP2 = t(...P2);
+  const wC0p = t(...C0p), wC1p = t(...C1p);
+
+  return { wC0, wC1, wP2, wC0p, wC1p, ex, ey };
+}
+
+// ── Build Piece Clip Path (Bezier curves) ──
+function buildPiecePath(w, h, margin, topC, bottomC, leftC, rightC, ampH, ampV) {
+  const path = new Path2D();
+  const l = margin, t = margin, r = w - margin, b = h - margin;
+
+  path.moveTo(l, t);
+
+  // Top edge: TL → TR (L→R)
+  addBezierEdge(path, l, t, r, t, topC, ampH);
+  // Right edge: TR → BR (T→B)
+  addBezierEdge(path, r, t, r, b, rightC, ampV);
+  // Bottom edge: BR → BL (R→L)
+  addBezierEdge(path, r, b, l, b, bottomC, ampH);
+  // Left edge: BL → TL (B→T)
+  addBezierEdge(path, l, b, l, t, leftC, ampV);
+
+  path.closePath();
+  return path;
+}
+
+function addBezierEdge(path, x1, y1, x2, y2, curve, amplitude) {
+  if (!curve || curve.isFlat) {
+    path.lineTo(x2, y2);
+    return;
+  }
+  const data = edgeToWorld(x1, y1, x2, y2,
+    curve.amplitude > 0 ? 'outy' : 'inny', Math.abs(curve.amplitude));
+  if (!data) { path.lineTo(x2, y2); return; }
+
+  path.bezierCurveTo(
+    data.wC0[0], data.wC0[1],
+    data.wC1[0], data.wC1[1],
+    data.wP2[0], data.wP2[1]
+  );
+  path.bezierCurveTo(
+    data.wC0p[0], data.wC0p[1],
+    data.wC1p[0], data.wC1p[1],
+    data.ex, data.ey
+  );
+}
+
+// Simple seeded random
+function seedRandom(seed) {
+  let s = seed;
+  return function() {
+    s = (s * 1664525 + 1013904223) & 0xFFFFFFFF;
+    return (s >>> 0) / 0xFFFFFFFF;
+  };
+}
+
+// ═══════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════
+
+function resetGame() {
+  placedCount = 0;
+  totalCount = gridSize * gridSize;
+  timerSec = 0;
+  timerEl.textContent = '00:00';
+  updateProgress();
+  lastPlaced = [];
+  hintVisible = false;
+  stopTimer();
+}
+
+function startTimer() {
+  if (timerInterval) return;
+  timerInterval = setInterval(() => {
+    timerSec++;
+    const m = Math.floor(timerSec / 60).toString().padStart(2, '0');
+    const s = (timerSec % 60).toString().padStart(2, '0');
+    timerEl.textContent = m + ':' + s;
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+}
+
+function updateProgress() {
+  progressEl.textContent = placedCount + '/' + totalCount;
+  shelfLabel.textContent = '待拼块 · ' + (totalCount - placedCount) + ' 块';
+}
+
+// ═══════════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════════
+
+function renderAll() {
+  renderBoard();
+  renderShelf();
+}
+
+function layoutBoard() {
+  const containerW = boardWrap.clientWidth - 16;
+  const containerH = boardWrap.clientHeight - 16;
+  const boardW = pieces[0]?.cellSize * gridSize || 300;
+  const boardH = pieces[0]?.cellSize * gridSize || 300;
+  const scale = Math.min(containerW / boardW, containerH / boardH);
+  pieceScale = scale;
+
+  const canvasW = boardW * scale;
+  const canvasH = boardH * scale;
+  boardCanvas.width = canvasW;
+  boardCanvas.height = canvasH;
+  boardCanvas.style.width = canvasW + 'px';
+  boardCanvas.style.height = canvasH + 'px';
+
+  const canvasRect = boardCanvas.getBoundingClientRect();
+  boardRect = {
+    x: canvasRect.left, y: canvasRect.top,
+    w: canvasW, h: canvasH,
+    scale,
+  };
+}
+
+function renderBoard() {
+  layoutBoard();
+  bctx.clearRect(0, 0, boardCanvas.width, boardCanvas.height);
+
+  const scale = pieceScale;
+  const cellSize = (pieces[0]?.cellSize || 60) * scale;
+
+  // Background
+  bctx.fillStyle = '#1E1E1E';
+  bctx.beginPath();
+  bctx.roundRect(0, 0, boardCanvas.width, boardCanvas.height, 8);
+  bctx.fill();
+
+  // Grid lines
+  bctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  bctx.lineWidth = 1;
+  for (let i = 1; i < gridSize; i++) {
+    bctx.beginPath();
+    bctx.moveTo(i * cellSize, 0);
+    bctx.lineTo(i * cellSize, boardCanvas.height);
+    bctx.stroke();
+    bctx.beginPath();
+    bctx.moveTo(0, i * cellSize);
+    bctx.lineTo(boardCanvas.width, i * cellSize);
+    bctx.stroke();
+  }
+
+  // Empty cell hints
+  const placedIds = new Set(pieces.filter(p => p.placed).map(p => p.id));
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      const id = r * gridSize + c;
+      if (!placedIds.has(id)) {
+        bctx.fillStyle = 'rgba(255,255,255,0.04)';
+        bctx.fillRect(c*cellSize+2, r*cellSize+2, cellSize-4, cellSize-4);
+      }
+    }
+  }
+
+  // Target cell highlight (while dragging)
+  if (draggingPiece) {
+    const p = draggingPiece;
+    const targetCol = Math.round(p.x / cellSize);
+    const targetRow = Math.round(p.y / cellSize);
+    const inBounds = targetCol >= 0 && targetCol < gridSize &&
+                     targetRow >= 0 && targetRow < gridSize;
+    if (inBounds && !isCellOccupied(targetRow, targetCol)) {
+      bctx.fillStyle = 'rgba(255,255,255,0.10)';
+      bctx.fillRect(targetCol*cellSize+2, targetRow*cellSize+2, cellSize-4, cellSize-4);
+    }
+  }
+
+  // Placed pieces
+  for (const p of pieces) {
+    if (!p.placed) continue;
+    const x = p.correctX * scale;
+    const y = p.correctY * scale;
+    const w = p.width * scale;
+    const h = p.height * scale;
+    const mx = p.margin * scale;
+    bctx.drawImage(p.canvas, x - mx, y - mx, w, h);
+  }
+
+  // Dragging piece (always rendered on board)
+  if (draggingPiece) {
+    const p = draggingPiece;
+    const w = p.width * scale;
+    const h = p.height * scale;
+    const mx = p.margin * scale;
+    const px = p.x * scale - mx;
+    const py = p.y * scale - mx;
+
+    // Shape-fitting glow (shadow follows piece's bezier edges)
+    bctx.save();
+    bctx.shadowColor = '#FFFFFF';
+    bctx.shadowBlur = 14;
+    bctx.shadowOffsetX = 0;
+    bctx.shadowOffsetY = 0;
+    bctx.drawImage(p.canvas, px, py, w, h);
+    bctx.restore();
+    bctx.globalAlpha = 0.92;
+    bctx.drawImage(p.canvas, px, py, w, h);
+    bctx.globalAlpha = 1;
+  }
+
+  // ── Snap animations ──
+  const now = performance.now();
+  snapEffects = snapEffects.filter(e => now - e.time < 400);
+  for (const e of snapEffects) {
+    const age = (now - e.time) / 400; // 0→1
+    const r = e.size * (0.3 + age * 0.7);     // expand
+    const alpha = 1 - age;                      // fade
+    bctx.strokeStyle = `rgba(255,255,255,${alpha * 0.7})`;
+    bctx.lineWidth = 3 * (1 - age);
+    bctx.beginPath();
+    bctx.arc(e.x, e.y, r, 0, Math.PI * 2);
+    bctx.stroke();
+  }
+
+  // ── Reference image (picture-in-picture) ──
+  // Recover lost canvas backing store from data URL if needed
+  if (puzzleRefCanvas && puzzleRefCanvas.width === 0 && _croppedDataUrl) {
+    const img = new Image();
+    img.src = _croppedDataUrl;
+    puzzleRefCanvas = img;
+  }
+  if (hintVisible && puzzleRefCanvas) {
+    const refW = Math.min(boardCanvas.width * 0.30, 110);
+    const refH = refW;
+    let refX, refY;
+    if (refImgPos) {
+      refX = refImgPos.x; refY = refImgPos.y;
+    } else {
+      refX = boardCanvas.width - refW - 6;
+      refY = boardCanvas.height - refH - 6;
+    }
+
+    // Background
+    bctx.fillStyle = 'rgba(0,0,0,0.75)';
+    bctx.beginPath();
+    bctx.roundRect(refX - 2, refY - 2, refW + 4, refH + 4, 8);
+    bctx.fill();
+
+    // Border
+    bctx.strokeStyle = 'rgba(255,107,107,0.5)';
+    bctx.lineWidth = 2;
+    bctx.beginPath();
+    bctx.roundRect(refX - 2, refY - 2, refW + 4, refH + 4, 8);
+    bctx.stroke();
+
+    // Draw cropped reference
+    bctx.save();
+    bctx.beginPath();
+    bctx.roundRect(refX, refY, refW, refH, 6);
+    bctx.clip();
+    bctx.drawImage(puzzleRefCanvas, refX, refY, refW, refH);
+    bctx.restore();
+
+    // Label
+    bctx.fillStyle = 'rgba(255,255,255,0.55)';
+    bctx.font = 'bold 9px -apple-system, sans-serif';
+    bctx.fillText('📷 参考', refX + 4, refY + refH - 6);
+  }
+}
+let _refImg = null;
+
+function renderShelf() {
+  const unplaced = pieces.filter(p => !p.placed); // include dragging piece as placeholder
+  const shelfW = shelfWrap.clientWidth - 20;
+  const shelfH = 180;
+
+  const cols = unplaced.length <= 9 ? 3 : unplaced.length <= 25 ? 5 : 6;
+  const spacing = 6;
+  const displaySize = Math.min(
+    Math.max(40, (shelfW - spacing * (cols + 1)) / cols),
+    70
+  );
+  const rows = Math.ceil(unplaced.length / cols);
+  const totalH = rows * displaySize + (rows + 1) * spacing;
+
+  shelfCanvas.width = shelfW;
+  shelfCanvas.height = totalH + 24;
+  shelfCanvas.style.width = shelfW + 'px';
+  shelfCanvas.style.height = (totalH + 24) + 'px';
+
+  sctx.clearRect(0, 0, shelfCanvas.width, shelfCanvas.height);
+
+  const shelfRect = shelfCanvas.getBoundingClientRect();
+
+  unplaced.forEach((p, idx) => {
+    const row = Math.floor(idx / cols);
+    const col = idx % cols;
+    const cx = spacing + col * (displaySize + spacing) + displaySize / 2;
+    const cy = spacing + row * (displaySize + spacing) + displaySize / 2;
+
+    // Store screen position for hit testing
+    p._shelfScreenX = shelfRect.left + cx;
+    p._shelfScreenY = shelfRect.top + cy;
+    p._shelfDisplaySize = displaySize;
+
+    sctx.save();
+    sctx.translate(cx, cy);
+    sctx.rotate(p.placed ? 0 : p.rotation);
+    if (p === draggingPiece) {
+      sctx.globalAlpha = 0.15; // ghost placeholder
+    }
+    sctx.drawImage(p.canvas, -displaySize/2, -displaySize/2, displaySize, displaySize);
+    // Highlight selected piece
+    if (p === selectedPiece) {
+      sctx.strokeStyle = '#FFFFFF';
+      sctx.lineWidth = 2;
+      sctx.shadowColor = '#FFFFFF';
+      sctx.shadowBlur = 8;
+      sctx.strokeRect(-displaySize/2 - 2, -displaySize/2 - 2, displaySize + 4, displaySize + 4);
+      sctx.shadowBlur = 0;
+    }
+    sctx.restore();
+  });
+
+}
+
+// ═══════════════════════════════════════════
+// DRAG & DROP
+// ═══════════════════════════════════════════
+
+function getEventPos(e) {
+  const touch = e.touches ? e.touches[0] : e;
+  return { x: touch.clientX, y: touch.clientY };
+}
+
+function findPieceAt(clientX, clientY) {
+  // Check unplaced pieces using stored shelf screen positions
+  const unplaced = pieces.filter(p => !p.placed);
+  for (let i = unplaced.length - 1; i >= 0; i--) {
+    const p = unplaced[i];
+    if (p._shelfScreenX != null) {
+      const dist = Math.hypot(clientX - p._shelfScreenX, clientY - p._shelfScreenY);
+      if (dist < (p._shelfDisplaySize || 50) * 0.7) return p;
+    }
+  }
+  // Check board area for unplaced pieces dragged there
+  if (boardRect) {
+    for (const p of unplaced) {
+      if (p === draggingPiece) continue;
+      const px = boardRect.x + p.x * pieceScale;
+      const py = boardRect.y + p.y * pieceScale;
+      const ps = Math.min(p.width, p.height) * pieceScale * 0.5;
+      if (Math.hypot(clientX - px, clientY - py) < ps) return p;
+    }
+  }
+  return null;
+}
+
+// Mouse events on shelf (desktop: immediate drag)
+shelfCanvas.addEventListener('mousedown', e => {
+  const pos = getEventPos(e);
+  const piece = findPieceAt(pos.x, pos.y);
+  if (piece) startDrag(piece, pos);
+});
+
+// Touch events on shelf (mobile: tap to select, drag selected to move)
+shelfCanvas.addEventListener('touchstart', e => {
+  const pos = getEventPos(e);
+  const piece = findPieceAt(pos.x, pos.y);
+  if (piece) {
+    if (piece === selectedPiece) {
+      // Selected piece tapped again → start drag
+      shelfWrap.style.overflowY = 'hidden';
+      shelfCanvas.style.touchAction = 'none';
+      startDrag(piece, pos);
+    } else {
+      // Record for tap detection
+      _touchPiece = piece;
+      _touchStart = { x: pos.x, y: pos.y, time: Date.now() };
+    }
+  } else {
+    // Tapped blank area → deselect
+    selectedPiece = null;
+    renderAll();
+  }
+}, { passive: true });
+
+shelfCanvas.addEventListener('touchend', () => {
+  if (_touchPiece && _touchStart) {
+    // Quick tap with little movement = select
+    selectedPiece = _touchPiece;
+    _touchPiece = null; _touchStart = null;
+    renderAll();
+  }
+});
+
+shelfCanvas.addEventListener('contextmenu', e => { e.preventDefault(); });
+
+// Helper: compute reference image rect on board canvas
+function getRefImgRect() {
+  const refW = Math.min(boardCanvas.width * 0.30, 110);
+  const refH = refW;
+  let refX, refY;
+  if (refImgPos) {
+    refX = refImgPos.x; refY = refImgPos.y;
+  } else {
+    refX = boardCanvas.width - refW - 6;
+    refY = boardCanvas.height - refH - 6;
+  }
+  return { x: refX, y: refY, w: refW, h: refH };
+}
+
+// Mouse events on board (for picking up pieces or dragging ref image)
+boardCanvas.addEventListener('mousedown', e => {
+  const pos = getEventPos(e);
+  const boardRect2 = boardCanvas.getBoundingClientRect();
+  const bx = pos.x - boardRect2.left, by = pos.y - boardRect2.top;
+  const ref = getRefImgRect();
+  if (bx >= ref.x && bx <= ref.x + ref.w && by >= ref.y && by <= ref.y + ref.h) {
+    draggingRef = true;
+    return;
+  }
+  const piece = findPieceAt(pos.x, pos.y);
+  if (piece) startDrag(piece, pos);
+});
+boardCanvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const pos = getEventPos(e);
+  const boardRect2 = boardCanvas.getBoundingClientRect();
+  const bx = pos.x - boardRect2.left, by = pos.y - boardRect2.top;
+  const ref = getRefImgRect();
+  if (bx >= ref.x && bx <= ref.x + ref.w && by >= ref.y && by <= ref.y + ref.h) {
+    draggingRef = true;
+    return;
+  }
+  const piece = findPieceAt(pos.x, pos.y);
+  if (piece) startDrag(piece, pos);
+}, { passive: false });
+
+// Global move/up events
+window.addEventListener('mousemove', e => {
+  if (draggingRef) {
+    const br = boardCanvas.getBoundingClientRect();
+    refImgPos = { x: e.clientX - br.left - 55, y: e.clientY - br.top - 55 };
+    renderBoard();
+    return;
+  }
+  if (draggingPiece) moveDrag(getEventPos(e));
+});
+window.addEventListener('touchmove', e => {
+  if (draggingRef) {
+    const br = boardCanvas.getBoundingClientRect();
+    const t = e.touches[0];
+    refImgPos = { x: t.clientX - br.left - 55, y: t.clientY - br.top - 55 };
+    renderBoard();
+    return;
+  }
+  if (draggingPiece) moveDrag(getEventPos(e));
+}, { passive: true });
+window.addEventListener('mouseup', () => {
+  if (draggingRef) { draggingRef = false; return; }
+  if (draggingPiece) endDrag();
+});
+window.addEventListener('touchend', () => {
+  if (draggingRef) { draggingRef = false; return; }
+  if (draggingPiece) endDrag();
+});
+window.addEventListener('touchcancel', () => { if (draggingPiece) endDrag(); });
+
+function startDrag(piece, pos) {
+  if (piece.placed) return;
+  if (!timerInterval) startTimer();
+  draggingPiece = piece;
+  dragStartPos = { x: piece.x, y: piece.y };
+
+  // Compute touch offset — use shelf screen position if available
+  let pieceScreenX, pieceScreenY;
+  if (piece._shelfScreenX != null) {
+    pieceScreenX = piece._shelfScreenX;
+    pieceScreenY = piece._shelfScreenY;
+  } else if (boardRect) {
+    pieceScreenX = boardRect.x + piece.x * pieceScale;
+    pieceScreenY = boardRect.y + piece.y * pieceScale;
+  } else {
+    pieceScreenX = pos.x;
+    pieceScreenY = pos.y;
+  }
+  dragTouchOffset = { x: pos.x - pieceScreenX, y: pos.y - pieceScreenY };
+
+  // Initialize board position from current screen position
+  if (boardRect && piece._shelfScreenX != null) {
+    piece.x = (pieceScreenX - boardRect.x) / pieceScale;
+    piece.y = (pieceScreenY - boardRect.y) / pieceScale;
+  }
+
+  isDragging = true;
+  shelfCanvas.style.touchAction = 'none'; // prevent scroll during drag
+  renderAll();
+}
+
+function moveDrag(pos) {
+  if (!draggingPiece || !boardRect) return;
+  const newScreenX = pos.x - (dragTouchOffset?.x || 0);
+  const newScreenY = pos.y - (dragTouchOffset?.y || 0);
+  draggingPiece.x = (newScreenX - boardRect.x) / pieceScale;
+  draggingPiece.y = (newScreenY - boardRect.y) / pieceScale;
+  renderAll();
+}
+
+function endDrag() {
+  if (!draggingPiece) return;
+  const piece = draggingPiece;
+
+  // Check snap
+  const cellSize = piece.cellSize;
+  const threshold = cellSize * 0.35;
+  const dist = Math.hypot(piece.x - piece.correctX, piece.y - piece.correctY);
+
+  if (dist < threshold && !isCellOccupied(piece.gridRow, piece.gridCol)) {
+    // Snap!
+    piece.x = piece.correctX;
+    piece.y = piece.correctY;
+    piece.rotation = 0;
+    piece.placed = true;
+    placedCount++;
+    // Snap effect
+    const cellSize = piece.cellSize * pieceScale;
+    const fx = piece.correctX * pieceScale + cellSize / 2;
+    const fy = piece.correctY * pieceScale + cellSize / 2;
+    const startTime = performance.now();
+    snapEffects.push({ x: fx, y: fy, size: cellSize, time: startTime });
+    playSnapSound();
+    // Run animation loop to fade out the ring
+    const animate = () => {
+      if (performance.now() - startTime > 420) {
+        snapEffects = snapEffects.filter(e => e.time !== startTime);
+        renderBoard();
+        return;
+      }
+      renderBoard();
+      requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
+    lastPlaced.push(piece);
+    updateProgress();
+
+    if (placedCount === totalCount) {
+      stopTimer();
+      setTimeout(showComplete, 400);
+    }
+  } else {
+    // Return to shelf
+    piece.x = piece.shelfX || 20 + Math.random() * 180;
+    piece.y = piece.shelfY || 20 + Math.random() * 80;
+    piece.rotation = piece.shelfRot || 0;
+  }
+
+  draggingPiece = null;
+  dragStartPos = null;
+  dragTouchOffset = null;
+  isDragging = false;
+  shelfCanvas.style.touchAction = 'pan-y';
+  shelfWrap.style.overflowY = 'auto';
+  renderAll();
+}
+
+function isCellOccupied(row, col) {
+  return pieces.some(p => p.placed && p.gridRow === row && p.gridCol === col && p !== draggingPiece);
+}
+
+// ═══════════════════════════════════════════
+// SOUND EFFECTS (Web Audio API, no files needed)
+// ═══════════════════════════════════════════
+
+function playSnapSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1320].forEach(freq => { // A5 + E6 = pleasant chime
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.10, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.35);
+    });
+  } catch(e) { /* audio not available */ }
+}
+
+function playCompleteSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [523, 659, 784, 1047]; // C5 E5 G5 C6
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = 'triangle';
+      const t = ctx.currentTime + i * 0.1;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+      osc.start(t);
+      osc.stop(t + 0.4);
+    });
+  } catch(e) { /* audio not available */ }
+}
+
+// ═══════════════════════════════════════════
+// SHARING
+// ═══════════════════════════════════════════
+
+async function shareBoard() {
+  try {
+    const isComplete = placedCount === totalCount;
+    const m = Math.floor(timerSec / 60).toString().padStart(2, '0');
+    const s = (timerSec % 60).toString().padStart(2, '0');
+
+    let shareText, shareTitle;
+    if (challengeMode && challengeParams && isComplete) {
+      // Challenge result share-back
+      const chalSec = parseTimeToSec(challengeParams.time);
+      const mySec = timerSec;
+      const result = mySec < chalSec ? '🏆 我赢了！' : mySec === chalSec ? '🤝 平局！' : '😅 挑战者更快';
+      shareText = `${result} 我完成了 ${challengeParams.name} 的拼图挑战！\n我的用时: ${m}:${s} | 挑战者: ${challengeParams.time}\n🧩 PuzzleMate`;
+      shareTitle = '拼图挑战结果';
+    } else if (isComplete) {
+      // Use the already-generated challenge URL from the dialog
+      const url = _lastChallengeURL || generateChallengeURL();
+      shareText = `我在 PuzzleMate 完成了拼图！⏱ ${m}:${s} 🧩\n来挑战我吧！\n${url}`;
+      shareTitle = 'PuzzleMate 拼图挑战';
+    } else {
+      shareText = `我在 PuzzleMate 玩拼图中... 🧩\n来和我一起玩吧！`;
+      shareTitle = 'PuzzleMate 拼图';
+    }
+
+    // Capture board canvas as blob
+    const blob = await new Promise(resolve => boardCanvas.toBlob(resolve, 'image/png'));
+    const file = blob ? new File([blob], 'puzzlemate.png', { type: 'image/png' }) : null;
+
+    if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], text: shareText, title: shareTitle });
+    } else if (navigator.share) {
+      await navigator.share({ text: shareText, title: shareTitle });
+    } else {
+      // Fallback: copy to clipboard
+      await navigator.clipboard.writeText(shareText);
+      showToast('挑战链接已复制到剪贴板！');
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') {
+      console.error('Share error:', e);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+// COMPLETION
+// ═══════════════════════════════════════════
+
+let _lastChallengeURL = '';
+
+function showComplete() {
+  playCompleteSound();
+  const m = Math.floor(timerSec / 60).toString().padStart(2, '0');
+  const s = (timerSec % 60).toString().padStart(2, '0');
+  const myTime = m + ':' + s;
+
+  let msg = `用时: <b>${myTime}</b><br>难度: ${gridSize}×${gridSize} (${totalCount} 块)<br>`;
+
+  if (challengeMode && challengeParams) {
+    const chalSec = parseTimeToSec(challengeParams.time);
+    const mySec = timerSec;
+    msg += `<hr style="border-color:#ffffff22;margin:8px 0">`;
+    msg += `挑战者 <b style="color:#FF6B6B">${challengeParams.name}</b>: ${challengeParams.time}<br>`;
+    if (mySec < chalSec) {
+      msg += `🏆 <b style="color:#FFE66D">你超越了挑战者！快了 ${formatSec(chalSec - mySec)}</b>`;
+    } else if (mySec === chalSec) {
+      msg += `🤝 平局！和挑战者用时相同`;
+    } else {
+      msg += `😅 挑战者更快（差 ${formatSec(mySec - chalSec)}）`;
+    }
+  } else {
+    msg += `🎊 太棒了！`;
+  }
+  completeMsg.innerHTML = msg;
+  completeOverlay.classList.add('show');
+  // Update share button label
+  const shareBtn = $('shareCompleteBtn');
+  if (shareBtn) {
+    shareBtn.textContent = '📤 分享';
+  }
+  createConfetti();
+}
+
+function copyChallengeLink() {
+  navigator.clipboard.writeText(_lastChallengeURL).then(() => {
+    showToast('链接已复制！发给朋友吧 📋');
+  }).catch(() => showToast('复制失败，请手动选择链接'));
+}
+function shareChallengeLink() {
+  if (navigator.share) {
+    navigator.share({ text: `来挑战我的拼图！🧩\n${_lastChallengeURL}`, title: 'PuzzleMate 挑战' });
+  } else {
+    copyChallengeLink();
+  }
+}
+
+function parseTimeToSec(t) {
+  const parts = t.split(':');
+  return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+}
+function formatSec(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return m > 0 ? `${m}分${sec}秒` : `${sec}秒`;
+}
+
+function createConfetti() {
+  const colors = ['#FF6B6B','#4ECDC4','#FFE66D','#4CAF50','#FF9800','#9C27B0'];
+  for (let i = 0; i < 50; i++) {
+    const el = document.createElement('div');
+    el.style.cssText = `
+      position:fixed;width:8px;height:8px;border-radius:50%;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      left:${40+Math.random()*20}%;top:-10px;z-index:100;pointer-events:none;
+      animation:confetti${i%3} ${1.5+Math.random()*2}s ease-out ${Math.random()*0.5}s forwards;
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+  // Add keyframe if not exists
+  if (!document.getElementById('confettiStyle')) {
+    const style = document.createElement('style');
+    style.id = 'confettiStyle';
+    style.textContent = `
+      @keyframes confetti0{to{transform:translate(${30}px,100vh) rotate(720deg);opacity:0}}
+      @keyframes confetti1{to{transform:translate(${-30}px,100vh) rotate(-720deg);opacity:0}}
+      @keyframes confetti2{to{transform:translate(0,100vh) rotate(360deg);opacity:0}}
+    `;
+    document.head.appendChild(style);
+  }
+}
+
+$('goHomeBtn').addEventListener('click', () => {
+  completeOverlay.classList.remove('show');
+  showScreen('home');
+});
+$('replayBtn').addEventListener('click', () => {
+  completeOverlay.classList.remove('show');
+  // Shuffle pieces back to shelf
+  for (const p of pieces) {
+    p.placed = false;
+    p.x = 20 + Math.random() * 180;
+    p.y = 20 + Math.random() * 80;
+    p.rotation = (Math.random() - 0.5) * 0.7;
+    p.shelfX = p.x; p.shelfY = p.y; p.shelfRot = p.rotation;
+  }
+  resetGame();
+  renderAll();
+});
+
+// ═══════════════════════════════════════════
+// TOPBAR ACTIONS
+// ═══════════════════════════════════════════
+
+$('backBtn').addEventListener('click', () => {
+  showScreen('home');
+});
+
+// hintBtn, undoBtn, shareBtn removed from game screen for simplicity
+
+$('shareCompleteBtn').addEventListener('click', () => {
+  showShareDifficultyPicker();
+});
+
+// ── Share difficulty picker ──
+function showShareDifficultyPicker() {
+  if (_pieceChallenge) { showToast('收到的挑战无法再次分享'); return; }
+  if (!lastCroppedCanvas) { showToast('请先选择图片'); return; }
+  hideFriendPicker();
+  const diff = gridSize;
+  const overlay = document.createElement('div');
+  overlay.className = 'diff-picker-overlay';
+  overlay.innerHTML = `
+    <div class="diff-picker-card">
+      <h3>选择分享难度</h3>
+      <div class="diff-picker-btns">
+        <button class="diff-pick-btn" data-d="3">简单 3×3</button>
+        <button class="diff-pick-btn" data-d="5">中等 5×5</button>
+        <button class="diff-pick-btn" data-d="7">困难 7×7</button>
+      </div>
+      <div class="btn-row" style="gap:10px;margin-top:12px">
+        <button class="btn-secondary" onclick="this.closest('.diff-picker-overlay').remove()">取消</button>
+        <button class="btn-primary" id="diffConfirmBtn">确认</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  // Pre-select current difficulty
+  const curBtn = overlay.querySelector(`.diff-pick-btn[data-d="${gridSize}"]`);
+  if (curBtn) curBtn.classList.add('sel');
+  else overlay.querySelector('.diff-pick-btn[data-d="5"]').classList.add('sel');
+  overlay.querySelectorAll('.diff-pick-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      overlay.querySelectorAll('.diff-pick-btn').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+    });
+  });
+  overlay.querySelector('#diffConfirmBtn').addEventListener('click', async () => {
+    const selBtn = overlay.querySelector('.diff-pick-btn.sel');
+    const gs = parseInt(selBtn.dataset.d);
+    overlay.remove();
+    showLoading('正在生成拼图块...');
+    try {
+      await generatePuzzle(lastCroppedCanvas, gs);
+      const piecesData = pieces.map(p => ({
+        img: p.canvas.toDataURL(),
+        correctX: p.correctX, correctY: p.correctY,
+        gridRow: p.gridRow, gridCol: p.gridCol, isEdge: p.isEdge,
+        width: p.width, height: p.height, margin: p.margin,
+        cellSize: p.cellSize,
+        shelfX: p.shelfX, shelfY: p.shelfY, shelfRot: p.shelfRot
+      }));
+      hideLoading();
+      const cid = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      // Store pieces on server so link works immediately
+      if (!authToken) {
+        hideLoading(); showToast('请先登录再分享'); return;
+      }
+      let stored = false;
+      for (let retry = 0; retry < 3 && !stored; retry++) {
+        try {
+          await apiRequest('POST', '/api/challenge/store', { pieces_data: piecesData, grid_size: gs, challenge_id: cid, message: '' });
+          // Verify: fetch back to confirm storage
+          const verify = await apiRequest('GET', `/api/challenge/check/${cid}`);
+          if (!verify.exists) throw new Error('存储验证失败');
+          stored = true;
+        } catch(e) {
+          if (retry === 2) { hideLoading(); showToast('存储失败(已重试3次): ' + e.message); return; }
+          await new Promise(r => setTimeout(r, 500));
+        }
+      }
+      const url = `${window.location.origin}/?challenge=${cid}`;
+      showFriendPicker({ url, grid_size: gs, challenge_time: '', pieces_data: piecesData, isPieceShare: true, challenge_id: cid });
+    } catch(e) { hideLoading(); showToast('生成失败: ' + e.message); }
+  });
+}
+// Share piece challenge to friend
+async function sendPieceChallenge(friendId, piecesData, gridSize) {
+  try {
+    await apiRequest('POST', '/api/challenge/send', {
+      to_user_id: friendId, pieces_data: piecesData, grid_size: gridSize
+    });
+    return true;
+  } catch(e) { return false; }
+}
+
+$('sharePuzzleBtn').addEventListener('click', () => {
+  if (!selectedImage || !lastCroppedCanvas) return;
+  showShareDifficultyPicker();
+});
+
+// ═══════════════════════════════════════════
+// RESIZE
+// ═══════════════════════════════════════════
+
+window.addEventListener('resize', () => {
+  if (gameScreen.classList.contains('active')) renderAll();
+});
+
+// ═══════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════
+
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// ═══════════════════════════════════════════
+// v2: API Helper
+// ═══════════════════════════════════════════
+
+async function apiRequest(method, path, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (authToken) opts.headers['Authorization'] = 'Bearer ' + authToken;
+  if (body && method !== 'GET') opts.body = JSON.stringify(body);
+  const res = await fetch(path, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || '请求失败');
+  return data;
+}
+
+// ═══════════════════════════════════════════
+// v2: Auth
+// ═══════════════════════════════════════════
+
+let _regStep = 0; // 0=phone, 1=code, 2=uid, 3=password
+
+function showAuth() {
+  _regStep = 0;
+  updateRegUI();
+  switchAuthTab('login');
+  $('loginPhone').value = '';
+  $('loginPassword').value = '';
+  $('regPhone').value = '';
+  $('regCode').value = '';
+  $('regUid').value = '';
+  $('regPassword').value = '';
+  $('regPassword2').value = '';
+  $('authOverlay').classList.add('show');
+}
+
+function hideAuth() {
+  $('authOverlay').classList.remove('show');
+}
+
+function switchAuthTab(tab) {
+  $('authTabLogin').classList.toggle('sel', tab === 'login');
+  $('authTabReg').classList.toggle('sel', tab === 'register');
+  $('authPanelLogin').classList.toggle('active', tab === 'login');
+  $('authPanelReg').classList.toggle('active', tab === 'register');
+  if (tab === 'register') { _regStep = 0; updateRegUI(); }
+}
+
+function updateRegUI() {
+  $('regPhone').style.display = _regStep === 0 ? '' : 'none';
+  $('regCodeRow').style.display = _regStep === 1 ? '' : 'none';
+  $('regUidRow').style.display = _regStep === 2 ? '' : 'none';
+  $('regPwRow').style.display = _regStep === 3 ? '' : 'none';
+  const btn = $('regBtn');
+  const desc = $('regDesc');
+  if (_regStep === 0) { btn.textContent = t('getCode'); desc.textContent = t('regStep1'); }
+  else if (_regStep === 1) { btn.textContent = t('verifyNext'); desc.textContent = t('regStep2'); }
+  else if (_regStep === 2) { btn.textContent = t('nextStep'); desc.textContent = t('regStep3'); }
+  else { btn.textContent = t('finishReg'); desc.textContent = t('regStep4'); }
+}
+
+async function doRegNext() {
+  const phone = $('regPhone').value.trim();
+  if (!/^1\d{10}$/.test(phone)) { showToast(t('phoneErr')); return; }
+  try {
+    if (_regStep === 0) {
+      await apiRequest('POST', '/api/auth/send-code', { phone });
+      _regStep = 1; updateRegUI(); showToast(t('codeSent'));
+    } else if (_regStep === 1) {
+      const code = $('regCode').value.trim();
+      if (!code) { showToast(t('codeErr')); return; }
+      _regStep = 2; updateRegUI();
+    } else if (_regStep === 2) {
+      const uid = $('regUid').value.trim();
+      if (!uid || uid.length < 2) { showToast(t('uidErr')); return; }
+      _regStep = 3; updateRegUI();
+    } else if (_regStep === 3) {
+      const uid = $('regUid').value.trim();
+      const code = $('regCode').value.trim();
+      const pw = $('regPassword').value;
+      const pw2 = $('regPassword2').value;
+      if (!/^\d{6}$/.test(pw)) { showToast(t('pwErr')); return; }
+      if (pw !== pw2) { showToast(t('pwMismatch')); return; }
+      const data = await apiRequest('POST', '/api/auth/register', {
+        phone, code, uid, password: pw, password2: pw2
+      });
+      authToken = data.token;
+      localStorage.setItem('puzzlemate_token', authToken);
+      currentUser = data.user;
+      hideAuth();
+      updateUserUI();
+      showToast(t('regSuccess') + data.user.uid);
+      checkPendingChallenge();
+      loadChallengeInbox();
+    }
+  } catch(e) { showToast(e.message); }
+}
+
+async function doLogin() {
+  const loginId = $('loginPhone').value.trim();
+  const password = $('loginPassword').value;
+  if (!loginId) { showToast(t('loginErr')); return; }
+  if (!password) { showToast(t('pwRequired')); return; }
+  try {
+    const data = await apiRequest('POST', '/api/auth/login', { phone: loginId, password });
+    authToken = data.token;
+    localStorage.setItem('puzzlemate_token', authToken);
+    currentUser = data.user;
+    hideAuth();
+    updateUserUI();
+    showToast(t('welcomeBack') + data.user.uid);
+    checkPendingChallenge();
+    loadChallengeInbox(true);
+  } catch(e) { showToast(e.message); }
+}
+
+function checkPendingChallenge() {
+  const cid = sessionStorage.getItem('pending_challenge');
+  if (cid) { sessionStorage.removeItem('pending_challenge'); loadPieceChallenge(cid); }
+}
+
+function logout() {
+  authToken = null;
+  currentUser = null;
+  localStorage.removeItem('puzzlemate_token');
+  updateUserUI();
+  showToast(t('loggedOut'));
+}
+
+function updateUserUI() {
+  const loggedIn = !!currentUser;
+  const info = $('homeUserInfo');
+  if (loggedIn) {
+    info.innerHTML = `<span class="user-pill"><span class="dot"></span>${currentUser.uid||currentUser.phone}<button class="logout-link" onclick="logout()">${t('logout')}</button></span>`;
+  } else {
+    info.innerHTML = `<button onclick="showAuth()" class="login-pill">${t('login')}</button>`;
+  }
+}
+
+// Auto-restore session
+async function restoreSession() {
+  if (!authToken) return;
+  try {
+    const data = await apiRequest('GET', '/api/auth/me');
+    currentUser = data.user;
+    updateUserUI();
+  } catch(e) {
+    authToken = null;
+    localStorage.removeItem('puzzlemate_token');
+  }
+}
+
+// ═══════════════════════════════════════════
+// v2: Friend Picker & Share
+// ═══════════════════════════════════════════
+
+let _sharePendingData = null;
+
+function showFriendPicker(shareData) {
+  _sharePendingData = shareData;
+  $('friendPicker').classList.add('show');
+  $('friendSearchInput').value = '';
+  if ($('shareMessage')) $('shareMessage').value = '';
+  $('friendList').innerHTML = '<div class="empty" id="friendEmpty">搜索好友手机号或ID<br>或复制链接直接分享</div>';
+}
+
+function hideFriendPicker() {
+  $('friendPicker').classList.remove('show');
+  _sharePendingData = null;
+}
+function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+async function loadMyFriends() {
+  if (!authToken) return;
+  try {
+    const data = await apiRequest('GET', '/api/friends');
+    if (data.friends.length > 0) {
+      renderFriendList(data.friends, '我的好友');
+    }
+  } catch(e) {}
+}
+
+async function searchFriends() {
+  const query = $('friendSearchInput').value.trim();
+  if (!query || query.length < 1) { showToast('请输入搜索内容'); return; }
+  if (!authToken) { showToast('请先登录'); return; }
+  try {
+    const data = await apiRequest('POST', '/api/friends/search', { query });
+    if (data.users.length === 0) {
+      $('friendList').innerHTML = '<div class="empty">未找到用户<br>请确认手机号或ID是否正确</div>';
+    } else {
+      renderFriendList(data.users, '搜索结果');
+    }
+  } catch(e) { showToast(e.message); }
+}
+
+function renderFriendList(users, title) {
+  let html = `<div style="font-size:12px;color:var(--text2);padding:4px 0">${title} (${users.length})</div>`;
+  users.forEach(u => {
+    html += `<div class="item">
+      <div class="info"><div class="name">${u.uid||u.phone||'玩家'}</div><div class="sub">${u.phone}</div></div>`;
+    html += `<button class="btn-send" onclick="sendToFriend('${u.id}')">发送</button>`;
+    html += '</div>';
+  });
+  $('friendList').innerHTML = html;
+}
+
+async function addFriend(friendId) {
+  if (!authToken) { showToast('请先登录'); return; }
+  try {
+    await apiRequest('POST', '/api/friends/add', { friend_id: friendId });
+    showToast('已添加好友');
+  } catch(e) { showToast(e.message); }
+}
+
+async function sendToFriend(friendId) {
+  if (!_sharePendingData) return;
+  try {
+    if (_sharePendingData.isPieceShare) {
+      const message = $('shareMessage') ? $('shareMessage').value.trim() : '';
+      await apiRequest('POST', '/api/challenge/send', {
+        to_user_id: friendId,
+        pieces_data: _sharePendingData.pieces_data,
+        grid_size: _sharePendingData.grid_size,
+        challenge_id: _sharePendingData.challenge_id,
+        message
+      });
+    } else {
+      await apiRequest('POST', '/api/share', {
+        to_user_id: friendId,
+        puzzle_url: _sharePendingData.url,
+        grid_size: _sharePendingData.grid_size,
+        challenge_time: _sharePendingData.challenge_time || ''
+      });
+    }
+    hideFriendPicker();
+    showToast(t('sentToFriend'));
+  } catch(e) { showToast(t('shareFail') + e.message); }
+}
+
+function copyShareLink() {
+  if (_sharePendingData && _sharePendingData.url) {
+    navigator.clipboard.writeText(_sharePendingData.url).then(() => {
+      showToast(t('linkCopied'));
+      hideFriendPicker();
+    }).catch(() => showToast(t('copyFailed')));
+  } else {
+    showToast(t('noLink'));
+  }
+}
+
+// ═══════════════════════════════════════════
+// v2: Feedback
+// ═══════════════════════════════════════════
+
+let _feedbackPage = 'home';
+
+function openFeedback(page) {
+  _feedbackPage = page;
+  $('feedbackOverlay').classList.add('show');
+  $('feedbackContent').value = '';
+  setTimeout(() => $('feedbackContent').focus(), 300);
+}
+
+function hideFeedback() {
+  $('feedbackOverlay').classList.remove('show');
+}
+
+async function submitFeedback() {
+  const content = $('feedbackContent').value.trim();
+  if (!content) { showToast(t('feedbackErr')); return; }
+  try {
+    if (authToken) {
+      await apiRequest('POST', '/api/feedback', { type: '建议', content, page: _feedbackPage });
+    } else {
+      await apiRequest('POST', '/api/feedback/anon', { type: '建议', content, page: _feedbackPage });
+    }
+    hideFeedback();
+    showToast(t('thanksFeedback'));
+  } catch(e) { showToast(t('submitFail') + e.message); }
+}
+
+// ═══════════════════════════════════════════
+// v2: Game Session Tracking (invisible to user)
+// ═══════════════════════════════════════════
+
+async function trackGameStart() {
+  _gameStartTime = Date.now();
+  try {
+    const data = await apiRequest('POST', '/api/game/start', { grid_size: gridSize });
+    _currentGameSessionId = data.session_id;
+  } catch(e) { /* silent */ }
+}
+
+async function trackGameEnd(completed) {
+  const duration = _gameStartTime ? Math.round((Date.now() - _gameStartTime) / 1000) : 0;
+  if (_currentGameSessionId) {
+    try {
+      await apiRequest('POST', '/api/game/end', {
+        session_id: _currentGameSessionId,
+        duration_seconds: duration,
+        completed: completed ? 1 : 0
+      });
+    } catch(e) { /* silent */ }
+  }
+  _currentGameSessionId = null;
+  _gameStartTime = null;
+}
+
+// ── Override shareBoard (v2: friend picker for logged-in, native for others) ──
+const _originalShareBoard = shareBoard;
+shareBoard = function() {
+  if (currentUser && placedCount > 0) {
+    // Logged in: show friend picker only
+    const url = generateChallengeURL();
+    showFriendPicker({ url, grid_size: gridSize, challenge_time: '' });
+  } else {
+    // Not logged in: use original share behavior
+    _originalShareBoard();
+  }
+};
+
+// Override completion share to use friend picker
+const _originalShowComplete = showComplete;
+showComplete = function() {
+  _originalShowComplete();
+  // Track completion
+  trackGameEnd(true);
+};
+
+// ═══════════════════════════════════════════
+// STARTUP
+// ═══════════════════════════════════════════
+
+// ═══════════════════════════════════════════
+// v3: Piece Challenge System
+// ═══════════════════════════════════════════
+
+let _pieceChallenge = null; // Current piece challenge being played
+let _challengeLockedGridSize = 0; // Locked grid size from challenge
+
+async function loadPieceChallenge(challengeId) {
+  if (!authToken) {
+    showToast('请先登录');
+    sessionStorage.setItem('pending_challenge', challengeId);
+    showAuth();
+    return;
+  }
+  showLoading('加载拼图挑战...');
+  try {
+    const data = await apiRequest('GET', `/api/challenge/${challengeId}`);
+    const c = data.challenge;
+    _pieceChallenge = c;
+    _challengeLockedGridSize = c.grid_size;
+    gridSize = c.grid_size;
+    $('sharePuzzleBtn').disabled = true; // Challenge recipients cannot share
+
+    // Rebuild pieces from stored data
+    const piecesData = c.pieces_data;
+    totalCount = piecesData.length;
+    pieces = [];
+    for (const pd of piecesData) {
+      const img = new Image();
+      img.src = pd.img;
+      const canvas = document.createElement('canvas');
+      canvas.width = pd.width; canvas.height = pd.height;
+      const ctx = canvas.getContext('2d');
+      await new Promise((resolve) => { img.onload = () => { ctx.drawImage(img, 0, 0); resolve(); }; });
+      pieces.push({
+        id: Math.random().toString(36).slice(2),
+        gridRow: pd.gridRow, gridCol: pd.gridCol, isEdge: pd.isEdge,
+        correctX: pd.correctX, correctY: pd.correctY,
+        width: pd.width, height: pd.height,
+        cellSize: pd.cellSize, margin: pd.margin,
+        canvas: canvas,
+        x: pd.shelfX || 20 + Math.random() * 180,
+        y: pd.shelfY || 20 + Math.random() * 80,
+        rotation: pd.shelfRot || (Math.random() - 0.5) * 0.7,
+        placed: false,
+        shelfX: pd.shelfX, shelfY: pd.shelfY, shelfRot: pd.shelfRot
+      });
+    }
+    puzzleRefCanvas = null; // No reference image for piece challenges
+    lastCroppedCanvas = null;
+    hideLoading();
+    showScreen('game');
+    resetGame();
+    renderAll();
+    $('challengeInbox').innerHTML = '';
+    showToast('来自 ' + (c.uid || c.phone || '好友') + ' 的拼图挑战！难度: ' + c.grid_size + '×' + c.grid_size);
+  } catch(e) { hideLoading(); showToast('加载失败: ' + e.message); }
+}
+
+async function completePieceChallenge() {
+  if (!_pieceChallenge) return;
+  try {
+    await apiRequest('POST', '/api/challenge/complete', { challenge_id: _pieceChallenge.id });
+  } catch(e) { /* silent */ }
+}
+
+async function requestNextChallenge() {
+  if (!_pieceChallenge) return;
+  try {
+    await apiRequest('POST', '/api/challenge/request-next', { challenge_id: _pieceChallenge.id });
+    showToast('已申请下一个挑战！');
+  } catch(e) { showToast('请求失败: ' + e.message); }
+}
+
+async function loadChallengeInbox(showPopup) {
+  if (!authToken) return;
+  try {
+    const data = await apiRequest('GET', '/api/challenge/inbox');
+    if (data.challenges && data.challenges.length > 0) {
+      const items = data.challenges;
+      if (items.length > 0) {
+        showChallengeCards(items);
+        const pending = items.filter(c => c.status === 'pending');
+        if (showPopup && pending.length > 0) showChallengePopup(pending.length);
+      }
+    }
+  } catch(e) {}
+}
+
+function showChallengePopup(count) {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:24px';
+  overlay.innerHTML = `
+    <div style="background:linear-gradient(160deg,#1e1e3a,#16213e);border-radius:24px;padding:32px 24px;text-align:center;max-width:320px;border:1px solid var(--divider)">
+      <div style="font-size:48px;margin-bottom:12px">🧩</div>
+      <h3 style="font-size:18px;margin-bottom:8px">你有 ${count} 个拼图挑战等待完成</h3>
+      <div style="display:flex;gap:10px;margin-top:16px">
+        <button class="btn-secondary" style="flex:1;padding:12px" onclick="this.closest('div').parentElement.remove()">稍后</button>
+        <button class="btn-primary" style="flex:1;padding:12px" onclick="this.closest('div').parentElement.remove();document.querySelector('.challenge-inbox-card')?.scrollIntoView({behavior:'smooth'})">查看挑战</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  setTimeout(() => { if (overlay.parentElement) overlay.remove(); }, 8000);
+}
+
+function showChallengeCards(challenges) {
+  // Show only first one, +N more if multiple
+  const c = challenges[0];
+  const more = challenges.length - 1;
+  const isReqNext = c.status === 'request_next';
+  let html = `<div class="challenge-inbox-card" onclick="${isReqNext ? `$('challengeInbox').innerHTML='';showToast('请在分享页面选择新图片发送给对方')` : `loadPieceChallenge('${c.id}')`}">
+    <span>${isReqNext ? '⚡' : '🧩'}</span>
+    <span style="flex:1">${isReqNext ? `<b>${c.uid || c.phone}</b> 申请下一个挑战` : `来自 <b>${c.uid || c.phone}</b> 的挑战 · ${c.grid_size}×${c.grid_size}`}</span>
+    ${more > 0 ? `<span style="font-size:11px;color:var(--text2)">+${more}</span>` : ''}
+  </div>`;
+  if (c.message && !isReqNext) html += `<div style="font-size:11px;color:var(--text2);padding:0 4px">💬 ${escHtml(c.message)}</div>`;
+  const card = $('challengeInbox');
+  if (card) card.innerHTML = html;
+}
+
+// Override showComplete for piece challenges
+const _origShowComplete2 = showComplete;
+showComplete = function() {
+  _origShowComplete2();
+  if (_pieceChallenge) {
+    // Replace buttons: add "申请下一个挑战"
+    const dialog = completeOverlay.querySelector('.dialog');
+    if (dialog) {
+      const existingBtn = dialog.querySelector('#requestNextBtn');
+      if (!existingBtn) {
+        const btn = document.createElement('button');
+        btn.id = 'requestNextBtn';
+        btn.className = 'btn-primary';
+        btn.style.cssText = 'margin:8px 6px;background:linear-gradient(135deg,#FFD93D,#FF9800);color:#000';
+        btn.textContent = '⚡ 申请下一个挑战';
+        btn.addEventListener('click', requestNextChallenge);
+        dialog.appendChild(btn);
+      }
+    }
+  }
+  if (_pieceChallenge) { completePieceChallenge(); }
+  trackGameEnd(true);
+};
+
+// Override startGame to lock difficulty for challenges
+const _origStartGame2 = startGame;
+startGame = function() {
+  if (_challengeLockedGridSize > 0) {
+    gridSize = _challengeLockedGridSize;
+    // Hide difficulty selector for challenges
+    $('diffRow').style.display = 'none';
+    $('diffLabel').style.display = 'none';
+  } else {
+    $('diffRow').style.display = '';
+    $('diffLabel').style.display = '';
+  }
+  _origStartGame2();
+};
+
+// Check for challenge URL parameter at startup
+const urlParams2 = new URLSearchParams(window.location.search);
+const challengeId = urlParams2.get('challenge');
+if (challengeId) {
+  // Wait for auth, then load challenge
+  const checkAndLoad = setInterval(() => {
+    if (authToken) {
+      clearInterval(checkAndLoad);
+      loadPieceChallenge(challengeId);
+    }
+  }, 500);
+}
+
+// Check for challenge mode at startup
+checkChallengeMode();
+$('acceptChallengeBtn').addEventListener('click', acceptChallenge);
+
+// Restore auth session
+restoreSession().then(() => {
+  loadChallengeInbox();
+});
+applyLanguage();
+
+console.log('🧩 开心拼 v2 ready!');
+console.log('   - 点击"从相册选择"或拖放图片');
+console.log('   - 选择难度后点击"开始拼图"');
+console.log('   - 拖拽置物架上的拼图块到面板上');
+console.log('   - 拼图块靠近正确位置时会自动吸附');
+</script>
+</body>
+</html>
