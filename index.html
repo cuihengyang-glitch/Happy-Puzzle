@@ -13,30 +13,30 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root {
-  --bg:linear-gradient(180deg,#1a1a2e,#16213e);
-  --surface:rgba(255,255,255,0.06);
-  --primary:#FF7EB3;
-  --secondary:#7BE495;
-  --accent:#FFD93D;
-  --text:#ffffffdd;
-  --text2:#ffffff88;
-  --divider:rgba(255,255,255,0.1);
-  --card:rgba(255,255,255,0.05);
+  --bg:linear-gradient(180deg,#FFF0F5,#F0F4FF);
+  --surface:rgba(255,255,255,0.8);
+  --primary:#FF6B8A;
+  --secondary:#4FC3A6;
+  --accent:#FFB347;
+  --text:#2D2D3F;
+  --text2:#8888A0;
+  --divider:rgba(0,0,0,0.08);
+  --card:#FFFFFF;
 }
 *{margin:0;padding:0;box-sizing:border-box;}
 body{
-  background:#0f0f23;color:var(--text);
+  background:linear-gradient(180deg,#FFF0F5,#F0F0FF);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   display:flex;justify-content:center;align-items:center;
   min-height:100vh;overflow:hidden;
 }
 #app{
   width:420px;height:100vh;max-height:900px;
-  background:linear-gradient(180deg,#1a1a2e,#0f0f23);position:relative;
+  background:linear-gradient(180deg,#FFF8FA,#F4F4FF);position:relative;
   display:flex;flex-direction:column;
   border-radius:24px;overflow:hidden;
-  box-shadow:0 0 80px rgba(255,126,179,0.15),0 0 200px rgba(255,126,179,0.05);
-  border:2px solid rgba(255,126,179,0.15);
+  box-shadow:0 0 60px rgba(255,107,138,0.15),0 0 120px rgba(100,120,255,0.08);
+  border:2px solid rgba(255,107,138,0.12);
 }
 @media(max-width:440px){#app{width:100%;border-radius:0;border:none;}}
 .screen{display:none;flex-direction:column;flex:1;min-height:0;}
@@ -44,8 +44,8 @@ body{
 .topbar{
   min-height:48px;display:flex;align-items:center;padding:8px 12px;
   gap:8px;flex-shrink:0;flex-wrap:wrap;
-  background:linear-gradient(180deg,rgba(26,26,46,0.95),rgba(26,26,46,0.8));
-  backdrop-filter:blur(10px);
+  background:linear-gradient(180deg,rgba(255,255,255,0.95),rgba(255,255,255,0.85));
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--divider);
 }
 .topbar .logo{font-size:18px;font-weight:700;margin-right:auto}
 .topbar button{
@@ -82,9 +82,9 @@ body{
   display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:8px;cursor:pointer;
   border:2px dashed var(--divider);transition:all .2s;
-  backdrop-filter:blur(6px);
+  box-shadow:0 2px 8px rgba(0,0,0,0.04);
 }
-.pick-card:hover{background:rgba(255,255,255,0.1);border-color:var(--primary);transform:translateY(-2px);}
+.pick-card:hover{background:#FFF5F8;border-color:var(--primary);transform:translateY(-2px);}
 .pick-card .icon{font-size:40px;}
 .pick-card .label{font-weight:700;font-size:14px;color:var(--text);}
 .pick-card input{display:none;}
@@ -92,6 +92,7 @@ body{
   height:160px;background:var(--card);border-radius:20px;
   display:flex;align-items:center;justify-content:center;
   overflow:hidden;border:2px dashed var(--divider);position:relative;
+  box-shadow:0 2px 8px rgba(0,0,0,0.04);
 }
 .preview-box img{width:100%;height:100%;object-fit:cover;}
 .preview-box .placeholder{color:var(--text2);text-align:center;}
@@ -129,6 +130,7 @@ body{
   flex:1;padding:14px 8px;border-radius:20px;border:2px solid var(--divider);
   background:var(--card);color:var(--text2);cursor:pointer;
   font-size:14px;font-weight:600;text-align:center;transition:all .2s;
+  box-shadow:0 2px 6px rgba(0,0,0,0.04);
 }
 .diff-btn.sel{background:linear-gradient(135deg,var(--primary),#FF6B9D);color:#fff;border-color:transparent;box-shadow:0 4px 16px rgba(255,126,179,0.3);}
 .diff-btn small{display:block;font-weight:400;font-size:11px;opacity:.7;}
@@ -160,7 +162,7 @@ body{
 .board-wrap canvas{border-radius:16px;box-shadow:0 4px 30px rgba(0,0,0,0.4);}
 .shelf-wrap{
   flex:1;min-height:0;overflow-y:auto;
-  background:rgba(255,255,255,0.03);backdrop-filter:blur(8px);
+  background:rgba(245,240,250,0.6);backdrop-filter:blur(8px);
   border-top:1px solid var(--divider);padding:12px 10px 36px;
 }
 .shelf-wrap canvas{display:block;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
@@ -223,19 +225,18 @@ body{
 .crop-bottom .btn-primary{background:linear-gradient(135deg,var(--primary),#FF6B9D);color:#fff;}
 .crop-bottom .btn-secondary{background:rgba(255,255,255,0.08);color:var(--text);}
 .loading{
-  display:none;position:absolute;inset:0;background:rgba(15,15,35,0.95);
+  display:none;position:absolute;inset:0;background:rgba(255,255,255,0.92);
   z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:16px;
-  backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);color:var(--text);
 }
 .loading.show{display:flex;}
 .spinner{width:44px;height:44px;border:3px solid var(--divider);border-top-color:var(--primary);border-radius:50%;animation:spin 1s linear infinite;box-shadow:0 0 20px rgba(255,126,179,0.3);}
 @keyframes spin{to{transform:rotate(360deg);}}
 .toast{
   position:absolute;bottom:80px;left:50%;transform:translateX(-50%);
-  background:linear-gradient(135deg,rgba(30,30,58,0.95),rgba(22,33,62,0.95));
-  color:#fff;padding:10px 24px;border-radius:20px;
+  background:rgba(45,45,63,0.92);color:#fff;padding:10px 24px;border-radius:20px;
   font-size:14px;z-index:20;opacity:0;transition:opacity .3s;pointer-events:none;
-  border:1px solid var(--divider);box-shadow:0 4px 20px rgba(0,0,0,0.4);
+  box-shadow:0 4px 20px rgba(0,0,0,0.15);
 }
 .toast.show{opacity:1;}
 /* ── v2: Auth Overlay ── */
@@ -261,6 +262,7 @@ body{
 .auth-overlay .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(255,126,179,0.4)}
 .auth-overlay .btn-secondary{width:100%;padding:14px;border-radius:14px;border:1px solid var(--divider);background:transparent;color:var(--text2);font-size:15px;cursor:pointer;transition:all .2s}
 .auth-overlay .btn-secondary:hover{background:rgba(255,255,255,0.06);color:var(--text)}
+.auth-err{color:#f44336;font-size:13px;text-align:center;min-height:18px;margin-top:4px}
 /* ── v3: Challenge Inbox ── */
 .challenge-inbox{margin-bottom:8px}
 .challenge-inbox-card{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,rgba(255,126,179,0.1),rgba(123,228,149,0.05));border:1px solid var(--primary);border-radius:16px;cursor:pointer;margin-bottom:6px;font-size:14px}
@@ -419,9 +421,10 @@ body{
         <div class="title" data-i18n="welcome">欢迎回来</div>
         <div class="desc" data-i18n="homeLoginDesc">输入手机号或ID和密码登录</div>
         <input type="text" id="loginPhone" placeholder="手机号或ID" maxlength="20" data-i18n-placeholder="phoneOrIdPlaceholder">
-        <input type="password" id="loginPassword" placeholder="6位数字密码" maxlength="6" inputmode="numeric" pattern="[0-9]*" data-i18n-placeholder="pwPlaceholder">
+        <input type="password" id="loginPassword" placeholder="******" maxlength="6" inputmode="numeric" pattern="[0-9]*" style="font-size:18px;letter-spacing:4px">
         <button class="btn-primary" onclick="doLogin()" data-i18n="loginBtn">登录</button>
         <button class="btn-secondary" onclick="hideAuth()" data-i18n="later">稍后再说</button>
+        <div class="auth-err" id="loginError"></div>
       </div>
 
       <!-- Register Panel -->
@@ -434,19 +437,22 @@ body{
           <input type="text" id="regCode" placeholder="验证码" maxlength="6" inputmode="numeric" style="letter-spacing:8px" data-i18n-placeholder="codePlaceholder">
           <div class="hint"><span data-i18n="codeHint">Demo: 输入 123456</span></div>
         </div>
-        <div id="regUidRow" style="display:none;width:100%">
+        <div id="regFullRow" style="display:none;width:100%">
           <input type="text" id="regUid" placeholder="设置你的ID" maxlength="16" data-i18n-placeholder="idPlaceholder">
           <div class="hint" data-i18n="idHint">2-16位，支持字母/数字/中文</div>
-        </div>
-        <div id="regPwRow" style="display:none;width:100%">
-          <div class="pw-row">
-            <input type="password" id="regPassword" placeholder="6位数字密码" maxlength="6" inputmode="numeric" pattern="[0-9]*" data-i18n-placeholder="pwPlaceholder">
-            <input type="password" id="regPassword2" placeholder="再次输入密码" maxlength="6" inputmode="numeric" pattern="[0-9]*" data-i18n-placeholder="pwAgainPlaceholder">
+          <div class="pw-row" style="margin-top:6px">
+            <input type="password" id="regPassword" placeholder="******" maxlength="6" inputmode="numeric" pattern="[0-9]*" style="font-size:18px;letter-spacing:4px">
+            <input type="password" id="regPassword2" placeholder="******" maxlength="6" inputmode="numeric" pattern="[0-9]*" style="font-size:18px;letter-spacing:4px">
           </div>
           <div class="hint" data-i18n="pwHint">6位纯数字密码</div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);margin-top:4px;cursor:pointer">
+            <input type="checkbox" id="regAgree" style="width:auto;accent-color:var(--primary)">
+            <span>我已阅读并同意<a href="terms.html" target="_blank" style="color:var(--primary)">《用户协议》</a>和<a href="privacy.html" target="_blank" style="color:var(--primary)">《隐私政策》</a></span>
+          </label>
         </div>
         <button class="btn-primary" id="regBtn" onclick="doRegNext()" data-i18n="getCode">获取验证码</button>
         <button class="btn-secondary" onclick="hideAuth()" data-i18n="later">稍后再说</button>
+        <div class="auth-err" id="regError"></div>
       </div>
     </div>
   </div>
@@ -2378,7 +2384,7 @@ async function apiRequest(method, path, body) {
 // v2: Auth
 // ═══════════════════════════════════════════
 
-let _regStep = 0; // 0=phone, 1=code, 2=uid, 3=password
+let _regStep = 0; // 0=phone, 1=code, 2=uid+pwd
 
 function showAuth() {
   _regStep = 0;
@@ -2391,6 +2397,7 @@ function showAuth() {
   $('regUid').value = '';
   $('regPassword').value = '';
   $('regPassword2').value = '';
+  if ($('regAgree')) $('regAgree').checked = false;
   $('authOverlay').classList.add('show');
 }
 
@@ -2409,38 +2416,35 @@ function switchAuthTab(tab) {
 function updateRegUI() {
   $('regPhone').style.display = _regStep === 0 ? '' : 'none';
   $('regCodeRow').style.display = _regStep === 1 ? '' : 'none';
-  $('regUidRow').style.display = _regStep === 2 ? '' : 'none';
-  $('regPwRow').style.display = _regStep === 3 ? '' : 'none';
+  $('regFullRow').style.display = _regStep === 2 ? '' : 'none';
   const btn = $('regBtn');
   const desc = $('regDesc');
   if (_regStep === 0) { btn.textContent = t('getCode'); desc.textContent = t('regStep1'); }
   else if (_regStep === 1) { btn.textContent = t('verifyNext'); desc.textContent = t('regStep2'); }
-  else if (_regStep === 2) { btn.textContent = t('nextStep'); desc.textContent = t('regStep3'); }
-  else { btn.textContent = t('finishReg'); desc.textContent = t('regStep4'); }
+  else { btn.textContent = t('finishReg'); desc.textContent = '设置ID和密码'; }
 }
 
 async function doRegNext() {
+  $('regError').textContent = '';
   const phone = $('regPhone').value.trim();
-  if (!/^1\d{10}$/.test(phone)) { showToast(t('phoneErr')); return; }
+  if (!/^1\d{10}$/.test(phone)) { $('regError').textContent = t('phoneErr'); return; }
   try {
     if (_regStep === 0) {
       await apiRequest('POST', '/api/auth/send-code', { phone });
       _regStep = 1; updateRegUI(); showToast(t('codeSent'));
     } else if (_regStep === 1) {
       const code = $('regCode').value.trim();
-      if (!code) { showToast(t('codeErr')); return; }
+      if (!code) { $('regError').textContent = t('codeErr'); return; }
       _regStep = 2; updateRegUI();
-    } else if (_regStep === 2) {
-      const uid = $('regUid').value.trim();
-      if (!uid || uid.length < 2) { showToast(t('uidErr')); return; }
-      _regStep = 3; updateRegUI();
-    } else if (_regStep === 3) {
+    } else {
       const uid = $('regUid').value.trim();
       const code = $('regCode').value.trim();
       const pw = $('regPassword').value;
       const pw2 = $('regPassword2').value;
-      if (!/^\d{6}$/.test(pw)) { showToast(t('pwErr')); return; }
-      if (pw !== pw2) { showToast(t('pwMismatch')); return; }
+      if (!uid || uid.length < 2) { $('regError').textContent = t('uidErr'); return; }
+      if (!/^\d{6}$/.test(pw)) { $('regError').textContent = t('pwErr'); return; }
+      if (pw !== pw2) { $('regError').textContent = t('pwMismatch'); return; }
+      if ($('regAgree') && !$('regAgree').checked) { $('regError').textContent = '请先阅读并同意用户协议'; return; }
       const data = await apiRequest('POST', '/api/auth/register', {
         phone, code, uid, password: pw, password2: pw2
       });
@@ -2453,14 +2457,34 @@ async function doRegNext() {
       checkPendingChallenge();
       loadChallengeInbox();
     }
-  } catch(e) { showToast(e.message); }
+  } catch(e) { $('regError').textContent = e.message; }
+}
+
+function showAgreement(e) {
+  e.preventDefault();
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:24px';
+  overlay.innerHTML = `<div style="background:#fff;border-radius:20px;padding:28px 24px;max-width:360px;width:100%;max-height:70vh;overflow-y:auto;color:#333">
+    <h3 style="margin-bottom:12px">开心拼 用户协议</h3>
+    <div style="font-size:13px;line-height:1.8">
+      <p><b>1. 服务说明</b><br>开心拼是一款图片拼图游戏，用户可将图片上传至服务器，用于生成拼图并分享给好友。</p>
+      <p><b>2. 图片处理</b><br>上传的图片将被裁剪、压缩为拼图块存储于云端。本应用不会公开您的原始图片。</p>
+      <p><b>3. 用户行为</b><br>用户不得上传含有违法、色情、暴力、侵权或他人隐私的内容。违规内容将被删除，相关账号可能被封禁。</p>
+      <p><b>4. 隐私保护</b><br>用户手机号仅用于账号注册和好友搜索，不与第三方共享。</p>
+      <p><b>5. 免责声明</b><br>本应用为免费工具，不对因服务中断、数据丢失导致的损失承担责任。</p>
+      <p><b>6. 协议变更</b><br>本协议可能不时更新，继续使用即视为同意。</p>
+    </div>
+    <button class="btn-primary" onclick="this.closest('div').parentElement.remove()" style="margin-top:16px;width:100%;padding:14px;border-radius:14px;border:none;background:var(--primary);color:#fff;font-size:15px;font-weight:700;cursor:pointer">我知道了</button>
+  </div>`;
+  document.body.appendChild(overlay);
 }
 
 async function doLogin() {
+  $('loginError').textContent = '';
   const loginId = $('loginPhone').value.trim();
   const password = $('loginPassword').value;
-  if (!loginId) { showToast(t('loginErr')); return; }
-  if (!password) { showToast(t('pwRequired')); return; }
+  if (!loginId) { $('loginError').textContent = t('loginErr'); return; }
+  if (!password) { $('loginError').textContent = t('pwRequired'); return; }
   try {
     const data = await apiRequest('POST', '/api/auth/login', { phone: loginId, password });
     authToken = data.token;
@@ -2471,7 +2495,7 @@ async function doLogin() {
     showToast(t('welcomeBack') + data.user.uid);
     checkPendingChallenge();
     loadChallengeInbox(true);
-  } catch(e) { showToast(e.message); }
+  } catch(e) { $('loginError').textContent = e.message; }
 }
 
 function checkPendingChallenge() {
