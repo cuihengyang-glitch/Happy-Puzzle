@@ -1,0 +1,9 @@
+{
+  "appId": "com.kuaixinpin.app",
+  "appName": "开心拼",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "url": "https://kuaixinpin.onrender.com"
+  }
+}

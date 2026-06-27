@@ -55,6 +55,8 @@ body{
   transition:all .15s;flex-shrink:0;
 }
 .topbar button:hover{background:rgba(255,255,255,0.12);transform:scale(1.08);}
+#backBtn{background:rgba(0,0,0,0.06);color:#2D2D3F;font-weight:700}
+#backBtn:hover{background:rgba(0,0,0,0.12)}
 .topbar .login-pill{
   width:auto;height:34px;border-radius:17px;padding:0 16px;
   font-size:13px;font-weight:600;white-space:nowrap;
@@ -230,8 +232,10 @@ body{
   backdrop-filter:blur(4px);color:var(--text);
 }
 .loading.show{display:flex;}
-.spinner{width:44px;height:44px;border:3px solid var(--divider);border-top-color:var(--primary);border-radius:50%;animation:spin 1s linear infinite;box-shadow:0 0 20px rgba(255,126,179,0.3);}
-@keyframes spin{to{transform:rotate(360deg);}}
+.spinner{width:60px;height:60px;font-size:48px;animation:bounce 0.6s ease-in-out infinite;text-align:center;line-height:60px}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+.loading-card{background:rgba(255,255,255,0.95);border-radius:24px;padding:32px 48px;box-shadow:0 8px 40px rgba(0,0,0,0.08);text-align:center}
+.loading-card span{display:block;margin-top:12px;color:var(--text2);font-size:14px}
 .toast{
   position:absolute;bottom:80px;left:50%;transform:translateX(-50%);
   background:rgba(45,45,63,0.92);color:#fff;padding:10px 24px;border-radius:20px;
@@ -314,7 +318,7 @@ body{
   <!-- ════ Home ════ -->
   <div class="screen active" id="homeScreen">
     <div class="topbar">
-      <span class="logo">🧩 开心拼</span>
+      <span class="logo" data-i18n="appName">🧩 开心拼</span>
       <span id="homeUserInfo">
         <button onclick="showAuth()" class="login-pill">登录 / 注册</button>
       </span>
@@ -483,8 +487,10 @@ body{
 
   <!-- ════ Loading ════ -->
   <div class="loading" id="loadingOverlay">
-    <div class="spinner"></div>
-    <span id="loadingMsg">准备中...</span>
+    <div class="loading-card">
+      <div class="spinner">🧩</div>
+      <span id="loadingMsg">准备中...</span>
+    </div>
   </div>
   <div class="toast" id="toast"></div>
 </div>
@@ -539,6 +545,7 @@ const previewPlaceholder = $('previewPlaceholder');
 const I18N = {
   zh: {
     langBtn: 'EN',
+    appName: '🧩 开心拼',
     login: '登录 / 注册',
     logout: '退出',
     welcome: '欢迎回来',
@@ -619,9 +626,24 @@ const I18N = {
     loginErr: '请输入手机号或ID',
     pwRequired: '请输入密码',
     feedbackErr: '请输入反馈内容',
+    timeLabel: '用时',
+    diffLabel2: '难度',
+    piecesUnit: '块',
+    greatJob: '🎊 太棒了！',
+    tieGame: '🤝 平局！和挑战者用时相同',
+    selectDiff: '选择分享难度',
+    generatingPieces: '正在生成拼图块...',
+    fromChallenge: '来自',
+    challengePuzzle: '的拼图挑战！难度',
+    shareResult: '我完成了拼图挑战！',
+    challengerFaster: '挑战者更快（差',
+    sharePuzzleTitle: '👥 分享给好友',
+    searchHint: '输入手机号或用户ID搜索',
+    pleaseLogin: '请先登录再分享',
   },
   en: {
     langBtn: '中',
+    appName: '🧩 Happy Puzzle',
     login: 'Login / Register',
     logout: 'Logout',
     welcome: 'Welcome Back',
@@ -702,6 +724,20 @@ const I18N = {
     loginErr: 'Please enter phone number or ID',
     pwRequired: 'Please enter password',
     feedbackErr: 'Please enter feedback content',
+    timeLabel: 'Time',
+    diffLabel2: 'Difficulty',
+    piecesUnit: 'pcs',
+    greatJob: '🎊 Great job!',
+    tieGame: '🤝 Tie! Same time as challenger',
+    selectDiff: 'Select Difficulty',
+    generatingPieces: 'Generating pieces...',
+    fromChallenge: 'From',
+    challengePuzzle: "'s puzzle challenge! Grid:",
+    shareResult: 'I completed a puzzle challenge!',
+    challengerFaster: 'Challenger faster (',
+    sharePuzzleTitle: '👥 Share to Friends',
+    searchHint: 'Search by phone or ID',
+    pleaseLogin: 'Please login first',
   }
 };
 
@@ -1574,7 +1610,7 @@ function stopTimer() {
 
 function updateProgress() {
   progressEl.textContent = placedCount + '/' + totalCount;
-  shelfLabel.textContent = '待拼块 · ' + (totalCount - placedCount) + ' 块';
+  shelfLabel.textContent = t('shelfLabel') + ' · ' + (totalCount - placedCount) + ' ' + t('piecesUnit');
 }
 
 // ═══════════════════════════════════════════
@@ -1683,7 +1719,7 @@ function renderBoard() {
 
     // Shape-fitting glow (shadow follows piece's bezier edges)
     bctx.save();
-    bctx.shadowColor = '#FFFFFF';
+    bctx.shadowColor = '#FF6B8A';
     bctx.shadowBlur = 14;
     bctx.shadowOffsetX = 0;
     bctx.shadowOffsetY = 0;
@@ -1798,10 +1834,10 @@ function renderShelf() {
     sctx.drawImage(p.canvas, -displaySize/2, -displaySize/2, displaySize, displaySize);
     // Highlight selected piece
     if (p === selectedPiece) {
-      sctx.strokeStyle = '#FFFFFF';
+      sctx.strokeStyle = '#FF6B8A';
       sctx.lineWidth = 2;
-      sctx.shadowColor = '#FFFFFF';
-      sctx.shadowBlur = 8;
+      sctx.shadowColor = '#FF6B8A';
+      sctx.shadowBlur = 10;
       sctx.strokeRect(-displaySize/2 - 2, -displaySize/2 - 2, displaySize + 4, displaySize + 4);
       sctx.shadowBlur = 0;
     }
@@ -2154,7 +2190,7 @@ function showComplete() {
   const s = (timerSec % 60).toString().padStart(2, '0');
   const myTime = m + ':' + s;
 
-  let msg = `用时: <b>${myTime}</b><br>难度: ${gridSize}×${gridSize} (${totalCount} 块)<br>`;
+  let msg = `${t('timeLabel')}: <b>${myTime}</b><br>${t('diffLabel2')}: ${gridSize}×${gridSize} (${totalCount} ${t('piecesUnit')})<br>`;
 
   if (challengeMode && challengeParams) {
     const chalSec = parseTimeToSec(challengeParams.time);
@@ -2164,12 +2200,12 @@ function showComplete() {
     if (mySec < chalSec) {
       msg += `🏆 <b style="color:#FFE66D">你超越了挑战者！快了 ${formatSec(chalSec - mySec)}</b>`;
     } else if (mySec === chalSec) {
-      msg += `🤝 平局！和挑战者用时相同`;
+      msg += t('tieGame');
     } else {
-      msg += `😅 挑战者更快（差 ${formatSec(mySec - chalSec)}）`;
+      msg += `😅 ${t('challengerFaster')}: ${formatSec(mySec - chalSec)}`;
     }
   } else {
-    msg += `🎊 太棒了！`;
+    msg += t('greatJob');
   }
   completeMsg.innerHTML = msg;
   completeOverlay.classList.add('show');
@@ -2272,7 +2308,7 @@ function showShareDifficultyPicker() {
   overlay.className = 'diff-picker-overlay';
   overlay.innerHTML = `
     <div class="diff-picker-card">
-      <h3>选择分享难度</h3>
+      <h3 data-i18n="selectDiff">选择分享难度</h3>
       <div class="diff-picker-btns">
         <button class="diff-pick-btn" data-d="3">简单 3×3</button>
         <button class="diff-pick-btn" data-d="5">中等 5×5</button>
@@ -2298,7 +2334,7 @@ function showShareDifficultyPicker() {
     const selBtn = overlay.querySelector('.diff-pick-btn.sel');
     const gs = parseInt(selBtn.dataset.d);
     overlay.remove();
-    showLoading('正在生成拼图块...');
+    showLoading(t('generatingPieces'));
     try {
       await generatePuzzle(lastCroppedCanvas, gs);
       const piecesData = pieces.map(p => ({
@@ -2771,7 +2807,7 @@ async function loadPieceChallenge(challengeId) {
     resetGame();
     renderAll();
     $('challengeInbox').innerHTML = '';
-    showToast('来自 ' + (c.uid || c.phone || '好友') + ' 的拼图挑战！难度: ' + c.grid_size + '×' + c.grid_size);
+    showToast(t('fromChallenge') + ' ' + (c.uid || c.phone || 'Friend') + ' ' + t('challengePuzzle') + ': ' + c.grid_size + '×' + c.grid_size);
   } catch(e) { hideLoading(); showToast('加载失败: ' + e.message); }
 }
 

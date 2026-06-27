@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>PuzzleMate 管理后台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a0f;--card:#141420;--border:#2a2a40;
+  --primary:#FF6B6B;--accent:#4FC3F7;--text:#e0e0e0;--text2:#888;
+  --green:#4CAF50;--orange:#FF9800;--red:#f44336;
+  font-family:-apple-system,'Segoe UI',sans-serif;
+}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+/* Login */
+.login-wrap{display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:20px}
+.login-wrap h1{font-size:32px}
+.login-wrap input{padding:14px 24px;border-radius:16px;border:2px solid var(--border);background:var(--card);color:var(--text);font-size:16px;width:280px;text-align:center;outline:none}
+.login-wrap input:focus{border-color:var(--primary)}
+.login-wrap button{padding:14px 48px;border-radius:16px;border:none;background:linear-gradient(135deg,var(--primary),#FF6B9D);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+.login-wrap .err{color:var(--red);font-size:14px}
+/* Layout */
+.app{display:none;max-width:960px;margin:0 auto;padding:16px}
+.app.show,.login-wrap.show{display:block}
+.app.hide,.login-wrap.hide{display:none}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--border);margin-bottom:20px}
+header h1{font-size:20px}
+header span{font-size:12px;color:var(--text2)}
+/* Cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+.card{background:var(--card);border-radius:16px;padding:18px;border:1px solid var(--border)}
+.card .num{font-size:32px;font-weight:800;color:var(--primary)}
+.card .lbl{font-size:13px;color:var(--text2);margin-top:4px}
+.card.accent .num{color:var(--accent)}
+.card.green .num{color:var(--green)}
+.card.orange .num{color:var(--orange)}
+.card.red .num{color:var(--red)}
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:0}
+.tab-btn{padding:10px 20px;border:none;background:none;color:var(--text2);font-size:14px;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.tab-btn.sel{color:var(--primary);border-bottom-color:var(--primary)}
+/* Tables */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border)}
+th{color:var(--text2);font-weight:600;font-size:12px;position:sticky;top:0;background:var(--bg)}
+td{color:var(--text)}
+tr:hover td{background:rgba(255,255,255,0.03)}
+.badge{padding:3px 8px;border-radius:8px;font-size:11px;font-weight:600}
+.badge.active{background:rgba(76,175,80,0.2);color:var(--green)}
+.badge.churned{background:rgba(244,67,54,0.2);color:var(--red)}
+.badge.unread{background:rgba(255,107,107,0.2);color:var(--primary)}
+/* Chart */
+.bar-chart{display:flex;align-items:flex-end;gap:8px;height:120px;padding:8px 0}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bar{width:100%;max-width:48px;background:linear-gradient(to top,var(--primary),#FF6B9D);border-radius:6px 6px 0 0;min-height:2px;transition:height .4s}
+.bar .val{font-size:10px;text-align:center;color:var(--text2)}
+.bar .wk{font-size:10px;color:var(--text2)}
+.feedback-row{cursor:pointer}
+.feedback-row.unread td{font-weight:600}
+.feedback-row.unread td:first-child{border-left:3px solid var(--primary)}
+/* Loading / Refresh */
+.refresh-bar{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:12px;color:var(--text2)}
+.refresh-bar .dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.btn-sm{padding:6px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;cursor:pointer}
+.btn-sm:hover{border-color:var(--primary)}
+</style>
+</head>
+<body>
+
+<!-- ════ Login ════ -->
+<div class="login-wrap show" id="loginWrap">
+  <h1>🧩 PuzzleMate</h1>
+  <input type="password" id="adminPwd" placeholder="请输入管理密码" onkeydown="if(event.key==='Enter')doLogin()">
+  <button onclick="doLogin()">进入后台</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<!-- ════ App ════ -->
+<div class="app" id="appWrap">
+  <header>
+    <div><h1>🧩 管理后台</h1></div>
+    <div><span id="clock"></span> · <button class="btn-sm" onclick="logout()">退出</button></div>
+  </header>
+
+  <!-- Cards -->
+  <div class="cards" id="statCards">
+    <div class="card"><div class="num" id="sTotalUsers">-</div><div class="lbl">总用户</div></div>
+    <div class="card green"><div class="num" id="sActiveUsers">-</div><div class="lbl">活跃 (15天内)</div></div>
+    <div class="card red"><div class="num" id="sChurnedUsers">-</div><div class="lbl">已流失</div></div>
+    <div class="card accent"><div class="num" id="sTotalSessions">-</div><div class="lbl">总局数</div></div>
+    <div class="card orange"><div class="num" id="sAvgDuration">-</div><div class="lbl">平均完成时间(秒)</div></div>
+    <div class="card" style="border-color:var(--primary)"><div class="num" id="sUnreadFeedback">-</div><div class="lbl">未读反馈</div></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn sel" onclick="switchTab('overview')">📊 概览</button>
+    <button class="tab-btn" onclick="switchTab('users')">👥 用户</button>
+    <button class="tab-btn" onclick="switchTab('sessions')">🎮 游戏记录</button>
+    <button class="tab-btn" onclick="switchTab('feedback')">💬 用户反馈</button>
+  </div>
+
+  <!-- Tab: Overview -->
+  <div class="tab" id="tabOverview">
+    <h3 style="margin-bottom:12px;color:var(--text2)">📈 近8周新注册趋势</h3>
+    <div class="bar-chart" id="weeklyChart"></div>
+  </div>
+
+  <!-- Tab: Users -->
+  <div class="tab hide" id="tabUsers">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>手机号</th><th>昵称</th><th>状态</th><th>注册时间</th><th>最后活跃</th><th>完成局数</th><th>累计时长</th></tr></thead>
+        <tbody id="userTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab: Sessions -->
+  <div class="tab hide" id="tabSessions">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>用户</th><th>难度</th><th>开始时间</th><th>耗时(秒)</th><th>完成</th></tr></thead>
+        <tbody id="sessionTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab: Feedback -->
+  <div class="tab hide" id="tabFeedback">
+    <div class="refresh-bar">
+      <div class="dot"></div> 实时监控中（每5秒刷新）
+      <button class="btn-sm" onclick="markAllRead()">全部标为已读</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>时间</th><th>用户</th><th>类型</th><th>内容</th><th>来源</th></tr></thead>
+        <tbody id="feedbackTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = '';
+let adminToken = '';
+let currentTab = 'overview';
+let feedbackTimer = null;
+
+// ── Helpers ──
+function $(id){return document.getElementById(id)}
+function qs(sel){return document.querySelector(sel)}
+function qsa(sel){return document.querySelectorAll(sel)}
+
+async function api(method, path, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (adminToken) opts.headers['Authorization'] = 'Bearer ' + adminToken;
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(BASE + path, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || '请求失败');
+  return data;
+}
+
+// ── Login ──
+async function doLogin() {
+  const pwd = $('adminPwd').value;
+  try {
+    const data = await api('POST', '/admin/login', { password: pwd });
+    adminToken = data.token;
+    $('loginWrap').classList.add('hide');
+    $('loginWrap').classList.remove('show');
+    $('appWrap').classList.add('show');
+    refreshAll();
+    updateClock();
+    setInterval(updateClock, 30000);
+  } catch(e) {
+    $('loginErr').textContent = e.message;
+  }
+}
+
+function logout() {
+  adminToken = '';
+  $('loginWrap').classList.add('show');
+  $('loginWrap').classList.remove('hide');
+  $('appWrap').classList.remove('show');
+  $('adminPwd').value = '';
+  if (feedbackTimer) clearInterval(feedbackTimer);
+}
+
+function updateClock() {
+  $('clock').textContent = new Date().toLocaleString('zh-CN');
+}
+
+// ── Tabs ──
+function switchTab(tab) {
+  currentTab = tab;
+  qsa('.tab-btn').forEach(b => b.classList.remove('sel'));
+  qsa('.tab').forEach(t => t.classList.add('hide'));
+  const btn = Array.from(qsa('.tab-btn')).find(b => b.textContent.includes(
+    tab==='overview'?'概览':tab==='users'?'用户':tab==='sessions'?'游戏':'反馈'
+  ));
+  if (btn) btn.classList.add('sel');
+  $('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.remove('hide');
+
+  if (tab === 'feedback') startFeedbackPolling();
+  else stopFeedbackPolling();
+
+  if (tab === 'overview') refreshOverview();
+  if (tab === 'users') refreshUsers();
+  if (tab === 'sessions') refreshSessions();
+  if (tab === 'feedback') refreshFeedback();
+}
+
+function startFeedbackPolling() {
+  stopFeedbackPolling();
+  feedbackTimer = setInterval(refreshFeedback, 5000);
+}
+function stopFeedbackPolling() {
+  if (feedbackTimer) { clearInterval(feedbackTimer); feedbackTimer = null; }
+}
+
+// ── Refresh ──
+async function refreshAll() {
+  await refreshOverview();
+  refreshUsers();
+  refreshSessions();
+  refreshFeedback();
+}
+
+async function refreshOverview() {
+  try {
+    const s = await api('GET', '/admin/stats');
+    $('sTotalUsers').textContent = s.totalUsers;
+    $('sActiveUsers').textContent = s.activeUsers;
+    $('sChurnedUsers').textContent = s.churnedUsers;
+    $('sTotalSessions').textContent = s.totalSessions;
+    $('sAvgDuration').textContent = s.avgDuration;
+    $('sUnreadFeedback').textContent = s.unreadFeedback;
+    // Chart
+    const chart = $('weeklyChart');
+    const weeks = (s.weeklyStats || []).reverse();
+    const maxVal = Math.max(1, ...weeks.map(w => w.new_users));
+    chart.innerHTML = weeks.map(w => {
+      const h = Math.max(2, (w.new_users / maxVal) * 100);
+      const label = w.week ? w.week.replace(/^\d{4}-/, 'W') : '-';
+      return `<div class="bar-col"><div class="val">${w.new_users}</div><div class="bar" style="height:${h}px"></div><div class="wk">${label}</div></div>`;
+    }).join('');
+  } catch(e) { console.error(e); }
+}
+
+async function refreshUsers() {
+  try {
+    const data = await api('GET', '/admin/users?limit=100');
+    $('userTable').innerHTML = data.users.map(u => `
+      <tr>
+        <td>${u.phone}</td><td>${u.uid||'玩家'}</td>
+        <td><span class="badge ${u.status==='active'?'active':'churned'}">${u.status==='active'?'活跃':'流失'}</span></td>
+        <td>${u.created_at}</td><td>${u.last_active_at}</td>
+        <td>${u.game_count}</td><td>${Math.round(u.total_time)}s</td>
+      </tr>`).join('');
+  } catch(e) { console.error(e); }
+}
+
+async function refreshSessions() {
+  try {
+    const data = await api('GET', '/admin/sessions?limit=50');
+    $('sessionTable').innerHTML = data.sessions.map(s => `
+      <tr>
+        <td>${s.uid||s.phone||'匿名'}</td>
+        <td>${s.grid_size}x${s.grid_size}</td>
+        <td>${s.started_at}</td>
+        <td>${s.duration_seconds||'-'}</td>
+        <td>${s.completed?'✅':'❌'}</td>
+      </tr>`).join('');
+  } catch(e) { console.error(e); }
+}
+
+async function refreshFeedback() {
+  try {
+    const data = await api('GET', '/admin/feedbacks?limit=50');
+    $('feedbackTable').innerHTML = data.feedbacks.map(f => `
+      <tr class="feedback-row ${f.is_read?'':'unread'}" onclick="markRead(${f.id},this)">
+        <td style="white-space:nowrap">${f.created_at}</td>
+        <td>${f.phone||'匿名'}</td>
+        <td><span class="badge" style="background:rgba(79,195,247,0.2);color:var(--accent)">${f.type}</span></td>
+        <td>${escHtml(f.content)}</td>
+        <td>${f.page==='game'?'游戏页':'首页'}</td>
+      </tr>`).join('');
+    // Update unread count in card
+    const unread = data.feedbacks.filter(f => !f.is_read).length;
+    $('sUnreadFeedback').textContent = unread;
+  } catch(e) { console.error(e); }
+}
+
+async function markRead(id, row) {
+  try {
+    await api('POST', '/admin/feedbacks/read', { id });
+    row.classList.remove('unread');
+  } catch(e) {}
+}
+
+async function markAllRead() {
+  try {
+    await api('POST', '/admin/feedbacks/read-all');
+    refreshFeedback();
+  } catch(e) {}
+}
+
+function escHtml(s) { const d=document.createElement('div');d.textContent=s;return d.innerHTML }
+
+// Init
+updateClock();
+</script>
+</body>
+</html>

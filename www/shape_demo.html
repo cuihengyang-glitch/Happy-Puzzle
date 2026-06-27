@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拼图块形状 v4</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#111;color:#fff;font-family:system-ui;padding:16px;}
+h1{color:#FF6B6B;}
+.desc{color:#aaa;font-size:12px;margin:6px 0 16px;line-height:1.7;}
+h2{color:#4ECDC4;margin:16px 0 6px;}
+.row{display:flex;flex-wrap:wrap;gap:16px;}
+.wrap{background:#1a1a1a;border-radius:10px;padding:8px;text-align:center;}
+.lbl{font-size:10px;color:#888;margin-top:2px;}
+canvas{display:block;border-radius:4px;}
+</style>
+</head>
+<body>
+
+<h1>🧩 拼图块形状验证 v4</h1>
+<p class="desc">
+  <b>位移函数</b>: d(t) = A × [ sin(πt)<sup>0.65</sup> − 0.38×neck(t) ]<br>
+  宽头(sin<sup>0.65</sup>) + 深颈(−38%下凹) + 余弦平滑插值<br>
+  <b>100采样点/边</b> | top/left边反转 | 外侧法向量
+</p>
+
+<h2>单块</h2>
+<div class="row" id="single"></div>
+<h2>3×3</h2>
+<div class="row" id="grid3"></div>
+<h2>5×5</h2>
+<div class="row" id="grid5"></div>
+<h2>咬合测试</h2>
+<div class="row" id="fitTest"></div>
+
+<script>
+function seedRandom(s){return()=>{s=(s*1664525+1013904223)>>>0;return(s>>>0)/0xFFFFFFFF;}}
+
+function makeEdge(len,rnd){
+  const k=0.22*(0.85+rnd()*0.3);
+  const amp=len*k;
+  if(rnd()<0.08)return{flat:true,amp:0};
+  return{flat:false,amp:rnd()<0.5?amp:-amp};
+}
+
+// ═══════════════════════════════════════════
+// 经典拼图位移函数
+// d(t, A) = A * [ sin(πt)^0.65 − neck ]
+// neck 在 t < 0.2 和 t > 0.8 处深达 −0.38*|A|
+// ═══════════════════════════════════════════
+function displace(t, A) {
+  const absA = Math.abs(A);
+  const sgn = A > 0 ? 1 : -1;
+
+  // 主体: 宽的圆头 (幂 0.65 比 sin 更宽更平)
+  let f = Math.pow(Math.sin(Math.PI * t), 0.65);
+
+  // 深颈: 两端强力下凹
+  const neckW = 0.20;
+  const neckD = 0.38;  // 颈部深度 (38% 振幅)
+  if (t < neckW) {
+    f -= neckD * Math.pow(Math.sin(Math.PI * t / neckW), 1.5);
+  } else if (t > 1 - neckW) {
+    f -= neckD * Math.pow(Math.sin(Math.PI * (1 - t) / neckW), 1.5);
+  }
+
+  // 确保不下凹太深
+  f = Math.max(f, -0.08);
+
+  return f * A;
+}
+
+// ═══════════════════════════════════════════
+const NSAMP = 100; // 每条边采样点数
+
+function sampleEdge(path, x1, y1, x2, y2, edge, invert) {
+  if (!edge || edge.flat) {
+    // 微波浪平直边
+    const dx = x2-x1, dy = y2-y1, L = Math.sqrt(dx*dx+dy*dy);
+    const nx = dy/L, ny = -dx/L;
+    const wa = L * 0.006;
+    for (let i = 1; i <= 20; i++) {
+      const t = i/20;
+      const w = Math.sin(t*Math.PI*3) * wa;
+      path.lineTo(x1+dx*t+nx*w, y1+dy*t+ny*w);
+    }
+    return;
+  }
+
+  const dx = x2-x1, dy = y2-y1;
+  const L = Math.sqrt(dx*dx+dy*dy);
+  const ux = dx/L, uy = dy/L;
+  const nx = uy, ny = -ux;  // 外侧法向量
+
+  const amp = invert ? -edge.amp : edge.amp;
+
+  for (let i = 1; i <= NSAMP; i++) {
+    const t = i / NSAMP;
+    const d = displace(t, amp);
+    path.lineTo(
+      x1 + dx * t + nx * d,
+      y1 + dy * t + ny * d
+    );
+  }
+}
+
+// ═══════════════════════════════════════════
+function buildPiece(ctx, gs, r, c, cell, margin, edgeCache, fillColor) {
+  const W = cell + margin*2, H = cell + margin*2;
+  const l = margin, t = margin, ri = W - margin, b = H - margin;
+
+  const topC = (r===0) ? null : edgeCache[`H_${r}_${c}`];
+  const botC = (r===gs-1) ? null : edgeCache[`H_${r+1}_${c}`];
+  const leftC = (c===0) ? null : edgeCache[`V_${r}_${c}`];
+  const rightC = (c===gs-1) ? null : edgeCache[`V_${r}_${c+1}`];
+
+  const path = new Path2D();
+  path.moveTo(l, t);
+  sampleEdge(path, l, t, ri, t, topC, true);     // top: 反转
+  sampleEdge(path, ri, t, ri, b, rightC, false); // right: 不反转
+  sampleEdge(path, ri, b, l, b, botC, false);    // bottom: 不反转
+  sampleEdge(path, l, b, l, t, leftC, true);     // left: 反转
+  path.closePath();
+
+  ctx.fillStyle = fillColor;
+  ctx.fill(path);
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke(path);
+}
+
+// ═══════════════════════════════════════════
+function renderGrid(id, gs) {
+  const cell = Math.floor(250 / gs);
+  const kBase = 0.22;
+  const maxAmp = cell * kBase * 1.2;
+  const margin = Math.ceil(maxAmp) + 6;
+  const rnd = seedRandom(42);
+  const edgeCache = {};
+  for (let r = 0; r < gs; r++) for (let c = 0; c < gs; c++) {
+    if (c < gs-1) edgeCache[`V_${r}_${c+1}`] = makeEdge(cell, rnd);
+    if (r < gs-1) edgeCache[`H_${r+1}_${c}`] = makeEdge(cell, rnd);
+  }
+
+  const container = document.getElementById(id);
+  container.innerHTML = '';
+  const colors = [
+    '#3A6BC5','#4A7BD5','#3560B0','#4070C0','#3A65B8',
+    '#4A6BC0','#3858A8','#4270C8','#3D68B5','#4568C0',
+    '#3B6DC8','#4868B0','#3E5DA0','#4B72C4','#3C64B2',
+    '#416CC0','#395CA4','#4574CC','#3F66B6','#3A60AC',
+    '#426EC5','#3B62B4','#4870C8','#3D64B8','#406AC0',
+  ];
+
+  for (let r = 0; r < gs; r++) for (let c = 0; c < gs; c++) {
+    const canvas = document.createElement('canvas');
+    canvas.width = cell + margin*2;
+    canvas.height = cell + margin*2;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    buildPiece(ctx, gs, r, c, cell, margin, edgeCache,
+               colors[(r*gs+c) % colors.length]);
+    const w = document.createElement('div'); w.className = 'wrap';
+    w.appendChild(canvas);
+    const lb = document.createElement('div'); lb.className = 'lbl';
+    lb.textContent = `[${r},${c}]`;
+    w.appendChild(lb);
+    container.appendChild(w);
+  }
+}
+
+function renderSingle() {
+  const cell = 160, gs = 5;
+  const kBase = 0.22;
+  const maxAmp = cell * kBase * 1.2;
+  const margin = Math.ceil(maxAmp) + 6;
+  const rnd = seedRandom(42);
+  const edgeCache = {};
+  for (let r = 0; r < gs; r++) for (let c = 0; c < gs; c++) {
+    if (c < gs-1) edgeCache[`V_${r}_${c+1}`] = makeEdge(cell, rnd);
+    if (r < gs-1) edgeCache[`H_${r+1}_${c}`] = makeEdge(cell, rnd);
+  }
+
+  for (const [rr, cc] of [[1, 2], [2, 2], [2, 1]]) {
+    const canvas = document.createElement('canvas');
+    canvas.width = cell + margin*2;
+    canvas.height = cell + margin*2;
+    const ctx = canvas.getContext('2d');
+    buildPiece(ctx, gs, rr, cc, cell, margin, edgeCache, '#3A6BC5');
+
+    // 标注
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
+    const cx = margin + cell/2, cy = margin + cell/2;
+    function mark(curve, inv, x, y) {
+      if (!curve || curve.flat) { ctx.fillStyle = '#888'; ctx.fillText('平', x, y); return; }
+      const a = inv ? -curve.amp : curve.amp;
+      ctx.fillStyle = a > 0 ? '#4CAF50' : '#FF5252';
+      ctx.fillText((a>0?'凸':'凹') + Math.abs(a).toFixed(0)+'px', x, y);
+    }
+    const topC = (rr===0)?null:edgeCache[`H_${rr}_${cc}`];
+    const botC = (rr===gs-1)?null:edgeCache[`H_${rr+1}_${cc}`];
+    const leftC = (cc===0)?null:edgeCache[`V_${rr}_${cc}`];
+    const rightC = (cc===gs-1)?null:edgeCache[`V_${rr}_${cc+1}`];
+    mark(topC, true, cx, margin+10);
+    mark(rightC, false, margin+cell-22, cy);
+    mark(botC, false, cx, margin+cell-8);
+    mark(leftC, true, margin+22, cy);
+
+    const w = document.createElement('div'); w.className = 'wrap';
+    w.appendChild(canvas);
+    const lb = document.createElement('div'); lb.className = 'lbl';
+    lb.textContent = `[${rr},${cc}]`;
+    w.appendChild(lb);
+    document.getElementById('single').appendChild(w);
+  }
+}
+
+function renderFitTest() {
+  const gs = 5, row = 2;
+  const cell = 80;
+  const kBase = 0.22;
+  const maxAmp = cell * kBase * 1.2;
+  const margin = Math.ceil(maxAmp) + 6;
+  const rnd = seedRandom(99);
+  const edgeCache = {};
+  for (let r = 0; r < gs; r++) for (let c = 0; c < gs; c++) {
+    if (c < gs-1) edgeCache[`V_${r}_${c+1}`] = makeEdge(cell, rnd);
+    if (r < gs-1) edgeCache[`H_${r+1}_${c}`] = makeEdge(cell, rnd);
+  }
+
+  const bigCanvas = document.createElement('canvas');
+  bigCanvas.width = 5*cell+10;
+  bigCanvas.height = cell + margin*2 + 4;
+  const bctx = bigCanvas.getContext('2d');
+  bctx.fillStyle = '#0a0a0a'; bctx.fillRect(0, 0, bigCanvas.width, bigCanvas.height);
+
+  const colors = ['#3A6BC5','#4A7BD5','#3560B0','#4070C0','#3A65B8'];
+  for (let c = 0; c < 5; c++) {
+    const oc = document.createElement('canvas');
+    oc.width = cell + margin*2;
+    oc.height = cell + margin*2;
+    buildPiece(oc.getContext('2d'), gs, row, c, cell, margin, edgeCache, colors[c]);
+    bctx.drawImage(oc, c*cell - margin + 5, 2 - margin);
+  }
+
+  const w = document.createElement('div'); w.className = 'wrap';
+  w.appendChild(bigCanvas);
+  const lb = document.createElement('div'); lb.className = 'lbl';
+  lb.textContent = '5块紧排 — 检查缝隙';
+  w.appendChild(lb);
+  document.getElementById('fitTest').appendChild(w);
+}
+
+renderSingle();
+renderGrid('grid3', 3);
+renderGrid('grid5', 5);
+renderFitTest();
+</script>
+</body>
+</html>

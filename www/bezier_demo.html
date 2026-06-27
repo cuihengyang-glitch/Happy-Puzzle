@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Puzzle Edge Bezier Demo</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  background:#0d0d0d;color:#ddd;
+  font-family:system-ui,-apple-system,sans-serif;
+  padding:20px;min-height:100vh;
+}
+h1{color:#FF6B6B;font-size:24px;margin-bottom:4px;}
+.subtitle{color:#888;font-size:13px;margin-bottom:16px;line-height:1.6;}
+
+/* Controls */
+.controls{
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+  background:#1a1a1e;border-radius:10px;padding:14px 18px;
+  margin-bottom:20px;
+}
+.ctrl-group{display:flex;align-items:center;gap:6px;}
+.ctrl-group label{font-size:13px;color:#aaa;white-space:nowrap;}
+.ctrl-group button{
+  padding:6px 14px;border:1px solid #444;border-radius:6px;
+  background:#2a2a30;color:#ddd;cursor:pointer;font-size:13px;
+  font-family:inherit;transition:all 0.15s;
+}
+.ctrl-group button:hover{background:#3a3a40;border-color:#666;}
+.ctrl-group button.active{
+  background:#3A6BC5;border-color:#5A8BE5;color:#fff;font-weight:600;
+}
+.ctrl-group input{
+  width:80px;padding:6px 10px;border:1px solid #444;border-radius:6px;
+  background:#2a2a30;color:#ddd;font-size:13px;font-family:monospace;
+  text-align:center;
+}
+.ctrl-group input:focus{outline:none;border-color:#5A8BE5;}
+
+/* Panels */
+.panel{
+  background:#1a1a1e;border-radius:12px;padding:18px;
+  margin-bottom:20px;
+}
+.panel h2{font-size:18px;margin-bottom:12px;font-weight:600;}
+.panel h2.c1{color:#FF6B6B;}
+.panel h2.c2{color:#4ECDC4;}
+.panel h2.c3{color:#FFE66D;}
+
+.panel-content{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;}
+
+/* Piece cards */
+.piece-card{
+  background:#111;border-radius:8px;padding:6px;
+  text-align:center;display:inline-block;
+}
+.piece-card .lbl{font-size:11px;color:#777;margin-top:4px;}
+
+/* SVG inline */
+svg.piece-svg{display:block;border-radius:4px;}
+
+/* Legend */
+.legend{display:flex;gap:24px;flex-wrap:wrap;font-size:13px;margin-top:8px;}
+.legend span{display:flex;align-items:center;gap:4px;}
+.legend .dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+
+/* Info bar */
+.info-bar{
+  font-size:12px;color:#555;margin-top:16px;text-align:center;
+  padding:12px;border-top:1px solid #1a1a1e;
+}
+</style>
+</head>
+<body>
+
+<h1>🧩 Puzzle Edge &mdash; Bezier Curve Demo</h1>
+<p class="subtitle">
+  Cubic Bezier curves (C1 continuity at peak) &bull;
+  Complementary adjacent edges &bull;
+  Internal edges always outy/inny &bull;
+  Board boundaries flat only
+</p>
+
+<!-- ═══════════════ Controls ═══════════════ -->
+<div class="controls">
+  <div class="ctrl-group">
+    <label>Grid:</label>
+    <button data-grid="3" class="active">3&times;3</button>
+    <button data-grid="4">4&times;4</button>
+    <button data-grid="5">5&times;5</button>
+    <button data-grid="7">7&times;7</button>
+  </div>
+  <div class="ctrl-group">
+    <label>Seed:</label>
+    <input type="text" id="seedInput" value="42" maxlength="10">
+    <button id="randomSeed">🎲 Random</button>
+  </div>
+  <div class="ctrl-group">
+    <button id="renderBtn" style="background:#3A6BC5;border-color:#5A8BE5;font-weight:600;">
+      🔄 Re-render
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════ Panel 1: Single Piece ═══════════════ -->
+<div class="panel">
+  <h2 class="c1">Panel 1 &mdash; Single Piece (edge type labels)</h2>
+  <div class="panel-content" id="panelSingle"></div>
+</div>
+
+<!-- ═══════════════ Panel 2: Puzzle Grid ═══════════════ -->
+<div class="panel">
+  <h2 class="c2">Panel 2 &mdash; Complete Puzzle Grid</h2>
+  <div class="panel-content" id="panelGrid"></div>
+</div>
+
+<!-- ═══════════════ Panel 3: Fit Test ═══════════════ -->
+<div class="panel">
+  <h2 class="c3">Panel 3 &mdash; Fit Test (adjacent pieces, no gaps)</h2>
+  <div class="panel-content" id="panelFit"></div>
+</div>
+
+<!-- ═══════════════ Legend ═══════════════ -->
+<div class="panel">
+  <div class="legend">
+    <span><span class="dot" style="background:#4CAF50"></span> 凸 = outy (tab / protrusion)</span>
+    <span><span class="dot" style="background:#FF5252"></span> 凹 = inny (blank / indentation)</span>
+    <span><span class="dot" style="background:#888"></span> 平 = flat (straight edge &mdash; board boundary only)</span>
+  </div>
+</div>
+
+<div class="info-bar">
+  Cubic Bezier curves &bull; C1 continuity at peak &bull; Neck constrictions at 22% &bull;
+  Generated client-side with JavaScript
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// Constants (matching Python implementation)
+// ═══════════════════════════════════════════════════════
+const NECK_POS = 0.22;
+const NECK_DEPTH_RATIO = 0.25;
+const FLATNESS = 0.06;
+
+const PIECE_COLORS = [
+  '#3A6BC5','#4A7BD5','#3560B0','#4070C0','#3A65B8',
+  '#4A6BC0','#3858A8','#4270C8','#3D68B5','#4568C0',
+  '#3B6DC8','#4868B0','#3E5DA0','#4B72C4','#3C64B2',
+  '#416CC0','#395CA4','#4574CC','#3F66B6','#3A60AC',
+  '#426EC5','#3B62B4','#4870C8','#3D64B8','#406AC0',
+  '#3860B0','#4472D0','#3A5EAC','#4E7CD8','#3658A0',
+  '#4258B8','#3C6CC8','#4864B0','#3E70C4','#3A5CB4',
+  '#4074CC','#3960A8','#4678D0','#3C64BC','#3854A4',
+  '#3E6CC0','#4260B4','#3A68C8','#446CC4','#3B5CB0',
+  '#3D70C8','#4068BC','#385CA8','#4570CC','#3C60B4',
+];
+
+// ═══════════════════════════════════════════════════════
+// Deterministic Random (LCG, matches Python)
+// ═══════════════════════════════════════════════════════
+function makeRNG(seed) {
+  let state = (seed >>> 0);
+  return function() {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+}
+
+// ═══════════════════════════════════════════════════════
+// Core: Canonical Edge Points (Bezier control points)
+// ═══════════════════════════════════════════════════════
+function canonicalEdgePoints(length, sideType, amplitude) {
+  const L = length;
+  const A = amplitude;
+  if (sideType === 'flat' || Math.abs(A) < 1e-9) {
+    return [[0,0], [L,0]]; // simplified
+  }
+  const sign = (sideType === 'outy') ? 1 : -1;
+  const n = NECK_POS;
+  const nd = Math.abs(A) * NECK_DEPTH_RATIO;
+  const d = L * FLATNESS;
+
+  return [
+    [0, 0],                          // P0
+    [L * n * 0.6, -nd * 0.8 * sign], // C0
+    [L * 0.5 - d,  A * sign],        // C1
+    [L * 0.5,      A * sign],        // P2
+    [L * 0.5 + d,  A * sign],        // C0'
+    [L * (1 - n * 0.6), -nd * 0.8 * sign], // C1'
+    [L, 0]                           // P3
+  ];
+}
+
+// ═══════════════════════════════════════════════════════
+// Core: generatePuzzleEdge (SVG d-attribute for canonical edge)
+// ═══════════════════════════════════════════════════════
+function generatePuzzleEdge(sideType, length, amplitude) {
+  if (amplitude == null) amplitude = length * 0.22;
+  const pts = canonicalEdgePoints(length, sideType, amplitude);
+  if (sideType === 'flat' || Math.abs(amplitude) < 1e-9) {
+    return `M 0,0 L ${length.toFixed(3)},0`;
+  }
+  const [P0, C0, C1, P2, C0p, C1p, P3] = pts;
+  return `M ${P0[0].toFixed(3)},${P0[1].toFixed(3)} ` +
+    `C ${C0[0].toFixed(3)},${C0[1].toFixed(3)} ${C1[0].toFixed(3)},${C1[1].toFixed(3)} ${P2[0].toFixed(3)},${P2[1].toFixed(3)} ` +
+    `C ${C0p[0].toFixed(3)},${C0p[1].toFixed(3)} ${C1p[0].toFixed(3)},${C1p[1].toFixed(3)} ${P3[0].toFixed(3)},${P3[1].toFixed(3)}`;
+}
+
+// ═══════════════════════════════════════════════════════
+// Transform canonical edge to world-space orientation
+// ═══════════════════════════════════════════════════════
+function edgeToWorld(sx, sy, ex, ey, sideType, amplitude) {
+  const dx = ex - sx, dy = ey - sy;
+  const L = Math.hypot(dx, dy);
+  if (L < 1e-9) return '';
+
+  const ux = dx / L, uy = dy / L;
+  // Outward normal for CW polygon in SVG y-down coords
+  const nx = uy, ny = -ux;
+
+  const pts = canonicalEdgePoints(L, sideType, amplitude);
+  if (sideType === 'flat' || Math.abs(amplitude) < 1e-9) {
+    return `L ${ex.toFixed(3)},${ey.toFixed(3)}`;
+  }
+
+  function transform(cx, cy) {
+    const wx = sx + ux * cx + nx * cy;
+    const wy = sy + uy * cx + ny * cy;
+    return [wx, wy];
+  }
+
+  const [P0, C0, C1, P2, C0p, C1p, P3] = pts;
+  const wC0  = transform(...C0);
+  const wC1  = transform(...C1);
+  const wP2  = transform(...P2);
+  const wC0p = transform(...C0p);
+  const wC1p = transform(...C1p);
+  const wP3  = transform(...P3);
+
+  return `C ${wC0[0].toFixed(3)},${wC0[1].toFixed(3)} ` +
+    `${wC1[0].toFixed(3)},${wC1[1].toFixed(3)} ` +
+    `${wP2[0].toFixed(3)},${wP2[1].toFixed(3)} ` +
+    `C ${wC0p[0].toFixed(3)},${wC0p[1].toFixed(3)} ` +
+    `${wC1p[0].toFixed(3)},${wC1p[1].toFixed(3)} ` +
+    `${wP3[0].toFixed(3)},${wP3[1].toFixed(3)}`;
+}
+
+// ═══════════════════════════════════════════════════════
+// Build complete piece path (4 edges, clockwise)
+// ═══════════════════════════════════════════════════════
+function buildPiecePath(x, y, cellW, cellH, margin, topType, rightType, bottomType, leftType, amplitude) {
+  const TLx = x + margin, TLy = y + margin;
+  const TRx = x + margin + cellW, TRy = y + margin;
+  const BRx = x + margin + cellW, BRy = y + margin + cellH;
+  const BLx = x + margin, BLy = y + margin + cellH;
+
+  const ampH = amplitude;
+  const ampV = cellW > 0 ? amplitude * (cellH / cellW) : amplitude;
+
+  let d = `M ${TLx.toFixed(3)},${TLy.toFixed(3)} `;
+  d += edgeToWorld(TLx, TLy, TRx, TRy, topType, ampH) + ' ';
+  d += edgeToWorld(TRx, TRy, BRx, BRy, rightType, ampV) + ' ';
+  d += edgeToWorld(BRx, BRy, BLx, BLy, bottomType, ampH) + ' ';
+  d += edgeToWorld(BLx, BLy, TLx, TLy, leftType, ampV) + ' ';
+  d += 'Z';
+  return d;
+}
+
+// ═══════════════════════════════════════════════════════
+// Edge type utilities
+// ═══════════════════════════════════════════════════════
+function complementType(t) {
+  if (t === 'outy') return 'inny';
+  if (t === 'inny') return 'outy';
+  return 'flat';
+}
+
+function edgeLabel(t) {
+  return {'outy':'凸','inny':'凹','flat':'平'}[t] || '?';
+}
+
+function edgeColor(t) {
+  return {'outy':'#4CAF50','inny':'#FF5252','flat':'#888'}[t] || '#888';
+}
+
+// ═══════════════════════════════════════════════════════
+// Amplitude scaling by grid density
+// ═══════════════════════════════════════════════════════
+function getAmplitudeBase(rows, cols) {
+  const gs = Math.max(rows, cols);
+  if (gs <= 3) return 0.22;
+  if (gs <= 5) return 0.19;
+  return 0.16;
+}
+
+// ═══════════════════════════════════════════════════════
+// Generate puzzle grid with edge cache
+// ═══════════════════════════════════════════════════════
+function generatePuzzle(rows, cols, cellW, cellH, seed) {
+  const rng = makeRNG(seed);
+  const kBase = getAmplitudeBase(rows, cols);
+  const amplitude = cellW * kBase * (0.85 + rng() * 0.3);
+  const margin = amplitude + 6;
+
+  // Edge cache: internal edges only
+  const edgeCache = {};
+  for (let r = 1; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      edgeCache[`H_${r}_${c}`] = rng() < 0.5 ? 'outy' : 'inny';
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 1; c < cols; c++) {
+      edgeCache[`V_${r}_${c}`] = rng() < 0.5 ? 'outy' : 'inny';
+    }
+  }
+
+  const pieces = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const isTop = (r === 0), isBottom = (r === rows - 1);
+      const isLeft = (c === 0), isRight = (c === cols - 1);
+
+      const topType    = isTop    ? 'flat' : complementType(edgeCache[`H_${r}_${c}`]);
+      const bottomType = isBottom ? 'flat' : edgeCache[`H_${r+1}_${c}`];
+      const leftType   = isLeft   ? 'flat' : complementType(edgeCache[`V_${r}_${c}`]);
+      const rightType  = isRight  ? 'flat' : edgeCache[`V_${r}_${c+1}`];
+
+      pieces.push({
+        row:r, col:c,
+        x: c * cellW, y: r * cellH,
+        cellW, cellH, margin, amplitude,
+        topType, rightType, bottomType, leftType,
+        colorIdx: r * cols + c,
+        isEdge: isTop || isBottom || isLeft || isRight,
+      });
+    }
+  }
+  return { pieces, margin };
+}
+
+// ═══════════════════════════════════════════════════════
+// SVG Rendering Helpers
+// ═══════════════════════════════════════════════════════
+function createPieceSVG(piece, width, height) {
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('class', 'piece-svg');
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+  const pathD = buildPiecePath(0, 0, piece.cellW, piece.cellH, piece.margin,
+    piece.topType, piece.rightType, piece.bottomType, piece.leftType, piece.amplitude);
+  const color = PIECE_COLORS[piece.colorIdx % PIECE_COLORS.length];
+
+  const path = document.createElementNS(svgNS, 'path');
+  path.setAttribute('d', pathD);
+  path.setAttribute('fill', color);
+  path.setAttribute('stroke', 'rgba(255,255,255,0.75)');
+  path.setAttribute('stroke-width', '1.5');
+  svg.appendChild(path);
+
+  return svg;
+}
+
+function createPieceCard(piece, width, height, label) {
+  const card = document.createElement('div');
+  card.className = 'piece-card';
+  card.appendChild(createPieceSVG(piece, width, height));
+  if (label) {
+    const lbl = document.createElement('div');
+    lbl.className = 'lbl';
+    lbl.textContent = label;
+    card.appendChild(lbl);
+  }
+  return card;
+}
+
+// ═══════════════════════════════════════════════════════
+// Panel 1: Single annotated piece
+// ═══════════════════════════════════════════════════════
+function renderSinglePiece(container) {
+  container.innerHTML = '';
+  const cellW = 260, cellH = 260;
+  const amplitude = cellW * 0.22;
+  const margin = amplitude + 10;
+
+  // Piece with all four edge types: top=outy, right=inny, bottom=outy, left=inny
+  const piece = {
+    x:0, y:0, cellW, cellH, margin, amplitude,
+    topType:'outy', rightType:'inny', bottomType:'outy', leftType:'inny',
+    colorIdx:0,
+  };
+
+  const totalW = cellW + margin * 2;
+  const totalH = cellH + margin * 2;
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', totalW);
+  svg.setAttribute('height', totalH);
+  svg.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+  svg.style.display = 'block';
+  svg.style.borderRadius = '6px';
+
+  // Shadow
+  const pathD = buildPiecePath(3, 3, cellW, cellH, margin,
+    piece.topType, piece.rightType, piece.bottomType, piece.leftType, amplitude);
+  const shadow = document.createElementNS(svgNS, 'path');
+  shadow.setAttribute('d', pathD);
+  shadow.setAttribute('fill', 'rgba(0,0,0,0.3)');
+  shadow.setAttribute('stroke', 'none');
+  svg.appendChild(shadow);
+
+  // Main piece
+  const pathD2 = buildPiecePath(0, 0, cellW, cellH, margin,
+    piece.topType, piece.rightType, piece.bottomType, piece.leftType, amplitude);
+  const main = document.createElementNS(svgNS, 'path');
+  main.setAttribute('d', pathD2);
+  main.setAttribute('fill', PIECE_COLORS[0]);
+  main.setAttribute('stroke', 'rgba(255,255,255,0.8)');
+  main.setAttribute('stroke-width', '2');
+  svg.appendChild(main);
+
+  // Edge type labels
+  const cx = margin + cellW / 2, cy = margin + cellH / 2;
+  const labels = [
+    [cx, margin - 14, piece.topType, 'middle'],
+    [margin + cellW + 30, cy, piece.rightType, 'start'],
+    [cx, margin + cellH + 30, piece.bottomType, 'middle'],
+    [margin - 30, cy, piece.leftType, 'end'],
+  ];
+  labels.forEach(([lx, ly, etype, anchor]) => {
+    const text = document.createElementNS(svgNS, 'text');
+    text.setAttribute('x', lx);
+    text.setAttribute('y', ly);
+    text.setAttribute('fill', edgeColor(etype));
+    text.setAttribute('font-size', '16');
+    text.setAttribute('font-weight', 'bold');
+    text.setAttribute('font-family', 'system-ui');
+    text.setAttribute('text-anchor', anchor);
+    text.setAttribute('dominant-baseline', 'central');
+    text.textContent = edgeLabel(etype);
+    svg.appendChild(text);
+  });
+
+  const card = document.createElement('div');
+  card.className = 'piece-card';
+  card.style.padding = '8px';
+  card.appendChild(svg);
+  const lbl = document.createElement('div');
+  lbl.className = 'lbl';
+  lbl.textContent = `Top:${edgeLabel(piece.topType)} Right:${edgeLabel(piece.rightType)} Bottom:${edgeLabel(piece.bottomType)} Left:${edgeLabel(piece.leftType)}`;
+  card.appendChild(lbl);
+  container.appendChild(card);
+}
+
+// ═══════════════════════════════════════════════════════
+// Panel 2: Puzzle Grid
+// ═══════════════════════════════════════════════════════
+function renderGrid(container, rows, cols, seed) {
+  container.innerHTML = '';
+  const cellW = Math.floor(280 / Math.max(rows, cols));
+  const cellH = cellW;
+  const { pieces, margin } = generatePuzzle(rows, cols, cellW, cellH, seed);
+
+  const totalW = cols * cellW + margin * 2;
+  const totalH = rows * cellH + margin * 2;
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', totalW);
+  svg.setAttribute('height', totalH);
+  svg.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+  svg.style.display = 'block';
+  svg.style.borderRadius = '8px';
+
+  // Board background
+  const bg = document.createElementNS(svgNS, 'rect');
+  bg.setAttribute('x', 0);
+  bg.setAttribute('y', 0);
+  bg.setAttribute('width', totalW);
+  bg.setAttribute('height', totalH);
+  bg.setAttribute('fill', '#12121a');
+  bg.setAttribute('rx', '8');
+  svg.appendChild(bg);
+
+  // Pieces
+  pieces.forEach(p => {
+    const pathD = buildPiecePath(p.x, p.y, p.cellW, p.cellH, p.margin,
+      p.topType, p.rightType, p.bottomType, p.leftType, p.amplitude);
+    const path = document.createElementNS(svgNS, 'path');
+    path.setAttribute('d', pathD);
+    path.setAttribute('fill', PIECE_COLORS[p.colorIdx % PIECE_COLORS.length]);
+    path.setAttribute('stroke', 'rgba(255,255,255,0.85)');
+    path.setAttribute('stroke-width', '1.2');
+    svg.appendChild(path);
+
+    // Grid position label
+    const lx = p.x + p.margin + p.cellW / 2;
+    const ly = p.y + p.margin + p.cellH / 2;
+    const text = document.createElementNS(svgNS, 'text');
+    text.setAttribute('x', lx);
+    text.setAttribute('y', ly);
+    text.setAttribute('fill', 'rgba(255,255,255,0.6)');
+    text.setAttribute('font-size', Math.max(9, 14 - rows) + 'px');
+    text.setAttribute('font-family', 'system-ui');
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'central');
+    text.textContent = `[${p.row},${p.col}]`;
+    svg.appendChild(text);
+  });
+
+  // Summary
+  const centerPiece = pieces.find(p => !p.isEdge);
+  const internalCount = pieces.filter(p => !p.isEdge).length;
+  const card = document.createElement('div');
+  card.className = 'piece-card';
+  card.style.padding = '8px';
+  card.appendChild(svg);
+  const lbl = document.createElement('div');
+  lbl.className = 'lbl';
+  lbl.textContent = `${rows}×${cols} grid  •  ${pieces.length} pieces  •  ${internalCount} fully internal`;
+  if (centerPiece) {
+    const t = centerPiece;
+    lbl.textContent += `  •  Center: T:${edgeLabel(t.topType)} R:${edgeLabel(t.rightType)} B:${edgeLabel(t.bottomType)} L:${edgeLabel(t.leftType)}`;
+  }
+  card.appendChild(lbl);
+  container.appendChild(card);
+}
+
+// ═══════════════════════════════════════════════════════
+// Panel 3: Fit Test
+// ═══════════════════════════════════════════════════════
+function renderFitTest(container, seed) {
+  container.innerHTML = '';
+  const cols = 6, rows = 1, cellW = 120, cellH = 120;
+  const { pieces, margin } = generatePuzzle(rows, cols, cellW, cellH, seed);
+
+  const totalW = cols * cellW + margin * 2;
+  const totalH = cellH + margin * 2;
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', totalW);
+  svg.setAttribute('height', totalH);
+  svg.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+  svg.style.display = 'block';
+  svg.style.borderRadius = '8px';
+
+  // Background
+  const bg = document.createElementNS(svgNS, 'rect');
+  bg.setAttribute('x', 0);
+  bg.setAttribute('y', 0);
+  bg.setAttribute('width', totalW);
+  bg.setAttribute('height', totalH);
+  bg.setAttribute('fill', '#12121a');
+  bg.setAttribute('rx', '6');
+  svg.appendChild(bg);
+
+  // Pieces
+  pieces.forEach(p => {
+    const pathD = buildPiecePath(p.x, p.y, p.cellW, p.cellH, p.margin,
+      p.topType, p.rightType, p.bottomType, p.leftType, p.amplitude);
+    const path = document.createElementNS(svgNS, 'path');
+    path.setAttribute('d', pathD);
+    path.setAttribute('fill', PIECE_COLORS[p.colorIdx % PIECE_COLORS.length]);
+    path.setAttribute('stroke', 'rgba(255,255,255,0.9)');
+    path.setAttribute('stroke-width', '1.3');
+    svg.appendChild(path);
+  });
+
+  // Edge type hints at each internal boundary
+  for (let i = 0; i < pieces.length - 1; i++) {
+    const p = pieces[i];
+    if (p.rightType !== 'flat') {
+      const lx = p.x + p.cellW + p.margin + 8;
+      const ly = p.margin + p.cellH / 2;
+      const text = document.createElementNS(svgNS, 'text');
+      text.setAttribute('x', lx);
+      text.setAttribute('y', ly);
+      text.setAttribute('fill', edgeColor(p.rightType));
+      text.setAttribute('font-size', '11');
+      text.setAttribute('font-weight', 'bold');
+      text.setAttribute('font-family', 'system-ui');
+      text.setAttribute('text-anchor', 'start');
+      text.setAttribute('dominant-baseline', 'central');
+      text.textContent = edgeLabel(p.rightType);
+      svg.appendChild(text);
+    }
+  }
+
+  const card = document.createElement('div');
+  card.className = 'piece-card';
+  card.style.padding = '8px';
+  card.appendChild(svg);
+  const lbl = document.createElement('div');
+  lbl.className = 'lbl';
+  lbl.textContent = `${cols} pieces in a row  •  Check for gaps or overlaps at seams`;
+  card.appendChild(lbl);
+  container.appendChild(card);
+}
+
+// ═══════════════════════════════════════════════════════
+// Main Render
+// ═══════════════════════════════════════════════════════
+let currentGridSize = 3;
+let currentSeed = 42;
+
+function renderAll() {
+  renderSinglePiece(document.getElementById('panelSingle'));
+  renderGrid(document.getElementById('panelGrid'), currentGridSize, currentGridSize, currentSeed);
+  renderFitTest(document.getElementById('panelFit'), currentSeed + 100);
+}
+
+// ═══════════════════════════════════════════════════════
+// Event Handlers
+// ═══════════════════════════════════════════════════════
+document.querySelectorAll('[data-grid]').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('[data-grid]').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    currentGridSize = parseInt(this.dataset.grid);
+    renderAll();
+  });
+});
+
+document.getElementById('randomSeed').addEventListener('click', function() {
+  currentSeed = Math.floor(Math.random() * 99999);
+  document.getElementById('seedInput').value = currentSeed;
+  renderAll();
+});
+
+document.getElementById('renderBtn').addEventListener('click', function() {
+  const val = parseInt(document.getElementById('seedInput').value);
+  if (!isNaN(val)) {
+    currentSeed = val;
+    renderAll();
+  }
+});
+
+document.getElementById('seedInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    const val = parseInt(this.value);
+    if (!isNaN(val)) {
+      currentSeed = val;
+      renderAll();
+    }
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// Initial Render
+// ═══════════════════════════════════════════════════════
+renderAll();
+</script>
+</body>
+</html>
