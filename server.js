@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════
-// PuzzleMate v2 — Server (Express + API + Static)
+// PuzzleMate v4 — Server (Express + API + Static)
 // ═══════════════════════════════════════════
 
 const https = require('https');

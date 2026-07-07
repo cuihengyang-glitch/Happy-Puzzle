@@ -331,9 +331,8 @@ body{
           <span class="icon">🖼️</span><span class="label" data-i18n="gallery">从相册选择</span>
           <input type="file" accept="image/*" id="fileInput">
         </div>
-        <div class="pick-card" id="pickCamera">
-          <span class="icon">📸</span><span class="label" data-i18n="camera">拍照</span>
-          <input type="file" accept="image/*" capture="environment" id="cameraInput">
+        <div class="pick-card" id="pickMystery">
+          <span class="icon">🎲</span><span class="label">盲盒拼图</span>
         </div>
       </div>
       <div class="preview-box" id="previewBox">
@@ -1200,10 +1199,9 @@ function stopInboxPoll() {
 // ═══════════════════════════════════════════
 
 $('pickGallery').addEventListener('click', () => $('fileInput').click());
-$('pickCamera').addEventListener('click', () => $('cameraInput').click());
+$('pickMystery').addEventListener('click', mysteryBoxPick);
 
 $('fileInput').addEventListener('change', e => loadImage(e.target.files[0]));
-$('cameraInput').addEventListener('change', e => loadImage(e.target.files[0]));
 
 // Drag & drop image from desktop
 previewBox.addEventListener('dragover', e => { e.preventDefault(); previewBox.style.borderColor = '#FF6B6B'; });
@@ -1264,6 +1262,152 @@ function loadImage(file) {
     showCropScreen();
   };
   reader.readAsDataURL(file);
+}
+
+// ═══════════════════════════════════════════
+// MYSTERY BOX — 盲盒拼图
+// ═══════════════════════════════════════════
+
+// 预筛选的图片 ID 池：每张都有明确主体（人像/动物/建筑/风景/静物）
+const PICSUM_POOL = [
+  // 人像
+  0,    // 人打字
+  22,   // 人独步
+  64,   // 人像特写
+  177,  // 人抱狗
+  319,  // 人背影
+  338,  // 人物
+  349,  // 人像
+  399,  // 人像
+  447,  // 人像
+  // 动物
+  40,   // 狐狸
+  100,  // 鹿
+  108,  // 小狗
+  200,  // 鸟
+  219,  // 牛
+  237,  // 狗
+  433,  // 熊
+  577,  // 猫
+  593,  // 猫头鹰
+  659,  // 羊
+  // 建筑
+  43,   // 灯塔
+  49,   // 城市建筑
+  76,   // 房子
+  164,  // 城市夜景
+  225,  // 灯塔远景
+  261,  // 大桥
+  297,  // 城市街道
+  317,  // 建筑
+  413,  // 城市天际线
+  // 风景
+  29,   // 山湖
+  35,   // 雪山
+  101,  // 湖泊
+  116,  // 山丘
+  122,  // 日落
+  144,  // 海滩
+  147,  // 山峦
+  185,  // 瀑布
+  251,  // 森林
+  292,  // 峡谷
+  351,  // 河流
+  515,  // 星空
+  684,  // 雪山湖
+  // 静物/花卉
+  85,   // 花朵
+  152,  // 樱花
+  196,  // 植物
+  201,  // 绿叶
+  429,  // 花
+  488,  // 咖啡
+  533,  // 书
+];
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// 从预筛选池中随机取图，不重复遍历完一轮后重新洗牌
+let _poolQueue = [];
+
+function pickNextPoolId() {
+  if (_poolQueue.length === 0) {
+    _poolQueue = shuffleArray([...PICSUM_POOL]);
+  }
+  return _poolQueue.pop();
+}
+
+async function fetchPoolPicsum() {
+  const id = pickNextPoolId();
+  // Picsum 固定 ID 格式返回对应图片
+  const url = `https://picsum.photos/id/${id}/800/800`;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const blob = await resp.blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('读取图片失败'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+// 智能裁剪：取图片中心最大正方形，保留核心主体
+function autoSmartCrop(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const minDim = Math.min(img.width, img.height);
+      const sx = (img.width - minDim) / 2;
+      const sy = (img.height - minDim) / 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = minDim;
+      canvas.height = minDim;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, minDim, minDim);
+      resolve(canvas);
+    };
+    img.onerror = () => reject(new Error('图片解码失败'));
+    img.src = dataUrl;
+  });
+}
+
+// 盲盒拼图入口
+async function mysteryBoxPick() {
+  showLoading('🎲 正在抽取盲盒...');
+  try {
+    const dataUrl = await fetchPoolPicsum();
+    const croppedCanvas = await autoSmartCrop(dataUrl);
+
+    selectedImage = dataUrl;
+    lastCroppedCanvas = croppedCanvas;
+    puzzleRefCanvas = croppedCanvas;
+
+    let img = previewBox.querySelector('img');
+    if (!img) { img = document.createElement('img'); previewBox.appendChild(img); }
+    img.src = dataUrl;
+    previewBox.classList.add('has-image');
+    previewPlaceholder.style.display = 'none';
+    $('recropBtn').style.display = 'none';
+
+    gridSize = 5;
+    $('diffRow').querySelectorAll('.diff-btn').forEach(b => b.classList.remove('sel'));
+    const mediumBtn = $('diffRow').querySelector('[data-diff="5"]');
+    if (mediumBtn) mediumBtn.classList.add('sel');
+
+    hideLoading();
+    startGame();
+  } catch (e) {
+    hideLoading();
+    showToast('盲盒图片加载失败，请重试');
+    console.error('Mystery box error:', e);
+  }
 }
 
 // ═══════════════════════════════════════════
@@ -2934,9 +3078,9 @@ restoreSession().then(() => {
 });
 applyLanguage();
 
-console.log('🧩 开心拼 v2 ready!');
-console.log('   - 点击"从相册选择"或拖放图片');
-console.log('   - 选择难度后点击"开始拼图"');
+console.log('🧩 开心拼 v4 ready!');
+console.log('   - 点击"从相册选择"手动选图，或点击"盲盒拼图"随机开图');
+console.log('   - 选择难度后点击"开始拼图"（盲盒拼图默认5×5自动开始）');
 console.log('   - 拖拽置物架上的拼图块到面板上');
 console.log('   - 拼图块靠近正确位置时会自动吸附');
 </script>
